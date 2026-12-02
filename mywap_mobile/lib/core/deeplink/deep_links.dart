@@ -26,16 +26,8 @@ String deepLinkPathOf(Uri uri) {
 StreamSubscription<Uri> startDeepLinkListener(WidgetRef ref) {
   final appLinks = AppLinks();
 
-  final sub = appLinks.uriLinkStream.listen((uri) {
+  // app_links menghantar pautan cold start melalui stream ini juga.
+  return appLinks.uriLinkStream.listen((uri) {
     ref.read(pendingDeepLinkProvider.notifier).state = deepLinkPathOf(uri);
   });
-
-  // Cold start — pautan tiba sebelum app berjalan.
-  appLinks.getInitialLink().then((uri) {
-    if (uri != null) {
-      ref.read(pendingDeepLinkProvider.notifier).state = deepLinkPathOf(uri);
-    }
-  });
-
-  return sub;
 }

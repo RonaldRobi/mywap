@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ExportCsvButton from '@/Components/ExportCsvButton.vue';
 import { t, locale } from '@/i18n';
@@ -10,8 +11,45 @@ const props = defineProps({
     overview: { type: Object, required: true },
     managementLinks: { type: Object, required: true },
     registrationShare: { type: Object, required: true },
+    statsUrl: { type: String, required: true },
     isBranchAdmin: Boolean,
     managedBranchNames: { type: Array, default: () => [] },
+});
+
+const polledOverview = ref(null);
+const overviewData = computed(() => polledOverview.value ?? props.overview);
+
+let pollTimer = null;
+let pollInFlight = false;
+
+async function refreshOverview() {
+    if (pollInFlight || document.visibilityState === 'hidden') return;
+
+    pollInFlight = true;
+    try {
+        const { data } = await axios.get(props.statsUrl, {
+            headers: { Accept: 'application/json' },
+        });
+        if (data?.overview) polledOverview.value = data.overview;
+    } catch {
+        return;
+    } finally {
+        pollInFlight = false;
+    }
+}
+
+function handleVisibility() {
+    if (document.visibilityState === 'visible') refreshOverview();
+}
+
+onMounted(() => {
+    pollTimer = window.setInterval(refreshOverview, 20000);
+    document.addEventListener('visibilitychange', handleVisibility);
+});
+
+onBeforeUnmount(() => {
+    if (pollTimer) window.clearInterval(pollTimer);
+    document.removeEventListener('visibilitychange', handleVisibility);
 });
 
 const shareCopied = ref(false);
@@ -30,11 +68,11 @@ const dashboardTitle = computed(() => {
 
     return props.organization?.name;
 });
-const chartMax = computed(() => Math.max(1, ...(props.overview?.program_chart ?? []).map((item) => Number(item.value ?? 0))));
-const activityItems = computed(() => props.overview?.recent_activities ?? []);
-const alertItems = computed(() => props.overview?.alerts ?? []);
-const stateItems = computed(() => props.overview?.members_by_state ?? []);
-const organizationItems = computed(() => props.overview?.org_member_counts ?? []);
+const chartMax = computed(() => Math.max(1, ...(overviewData.value?.program_chart ?? []).map((item) => Number(item.value ?? 0))));
+const activityItems = computed(() => overviewData.value?.recent_activities ?? []);
+const alertItems = computed(() => overviewData.value?.alerts ?? []);
+const stateItems = computed(() => overviewData.value?.members_by_state ?? []);
+const organizationItems = computed(() => overviewData.value?.org_member_counts ?? []);
 const memberBreakdown = computed(() => {
     if (!isManagementView.value) {
         return stateItems.value.map((item) => ({
@@ -47,7 +85,7 @@ const memberBreakdown = computed(() => {
     const key = breakdownMode.value === 'branch' ? 'branches' : 'states';
     const label = breakdownMode.value === 'branch' ? 'name' : 'state';
 
-    return (props.overview?.org_member_stats ?? [])
+    return (overviewData.value?.org_member_stats ?? [])
         .flatMap((org) => (org[key] ?? []).map((item) => ({
             label: item[label] ?? t('Tidak dinyatakan'),
             count: item.count ?? 0,
@@ -144,23 +182,23 @@ function activityTone(type = '') {
                         <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
                                 <dt class="text-xs text-slate-300">{{ t('Jumlah Ahli') }}</dt>
-                                <dd class="mt-1 text-2xl font-black tabular-nums">{{ overview.total_members }}</dd>
+                                <dd class="mt-1 text-2xl font-black tabular-nums">{{ overviewData.total_members }}</dd>
                             </div>
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
                                 <dt class="text-xs text-slate-300">{{ t('Ahli Aktif') }}</dt>
-                                <dd class="mt-1 text-2xl font-black text-[#B8D9C0] tabular-nums">{{ overview.active_members }}</dd>
+                                <dd class="mt-1 text-2xl font-black text-[#B8D9C0] tabular-nums">{{ overviewData.active_members }}</dd>
                             </div>
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
                                 <dt class="text-xs text-slate-300">{{ t('Ahli Baharu (30h)') }}</dt>
-                                <dd class="mt-1 text-2xl font-black tabular-nums">{{ overview.new_members_30d }}</dd>
+                                <dd class="mt-1 text-2xl font-black tabular-nums">{{ overviewData.new_members_30d }}</dd>
                             </div>
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
                                 <dt class="text-xs text-slate-300">{{ t('Pengguna aplikasi') }}</dt>
-                                <dd class="mt-1 text-2xl font-black text-[#B8D9C0] tabular-nums">{{ overview.app_users }}</dd>
+                                <dd class="mt-1 text-2xl font-black text-[#B8D9C0] tabular-nums">{{ overviewData.app_users }}</dd>
                             </div>
                             <div class="col-span-2 min-w-0 rounded-xl border border-amber-400/30 bg-amber-500/15 p-3.5 sm:col-span-1">
                                 <dt class="text-xs text-amber-200">{{ t('Yuran Tertunggak') }}</dt>
-                                <dd class="mt-1 text-2xl font-black text-amber-300 tabular-nums">{{ overview.fees_due_count }}</dd>
+                                <dd class="mt-1 text-2xl font-black text-amber-300 tabular-nums">{{ overviewData.fees_due_count }}</dd>
                             </div>
                         </dl>
                     </div>
@@ -209,7 +247,7 @@ function activityTone(type = '') {
                             <h2 id="organization-heading" class="text-lg font-black text-slate-900">{{ isManagementView ? t('Pecahan mengikut entiti') : t('Pecahan program') }}</h2>
                             <p class="mt-1 text-sm text-slate-600">{{ isManagementView ? t('Taburan ahli setiap organisasi.') : t('Status modul dalam organisasi anda.') }}</p>
                         </div>
-                        <span class="text-sm font-black text-slate-900 tabular-nums">{{ overview.total_members }}</span>
+                        <span class="text-sm font-black text-slate-900 tabular-nums">{{ overviewData.total_members }}</span>
                     </div>
                     <div v-if="organizationItems.length" class="mt-5 space-y-4">
                         <div v-for="org in organizationItems" :key="org.id">
@@ -221,7 +259,7 @@ function activityTone(type = '') {
                         </div>
                     </div>
                     <div v-else class="mt-5 space-y-4">
-                        <div v-for="item in overview.program_chart" :key="item.label">
+                        <div v-for="item in overviewData.program_chart" :key="item.label">
                             <div class="flex justify-between gap-3 text-sm"><span class="font-bold text-slate-800">{{ t(item.label) }}</span><span class="font-black text-slate-900 tabular-nums">{{ item.value }}</span></div>
                             <div class="mt-2 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-full rounded-full bg-[#2F6B32]" :style="{ width: `${Math.max(4, (Number(item.value ?? 0) / chartMax) * 100)}%` }"></div></div>
                         </div>
@@ -237,10 +275,10 @@ function activityTone(type = '') {
                         <span class="rounded-md bg-[#E4EBE5] px-2 py-1 text-xs font-bold text-[#123D2A]">{{ t('Aktif') }}</span>
                     </div>
                     <dl class="mt-5 grid grid-cols-2 gap-2.5">
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Jumlah Program') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overview.total_programs }}</dd></div>
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Program Bulan Ini') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overview.events_this_month }}</dd></div>
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Tempahan Pending') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overview.pending_facility_bookings }}</dd></div>
-                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Yuran Tertunggak') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overview.fees_due_count }}</dd></div>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Jumlah Program') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overviewData.total_programs }}</dd></div>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Program Bulan Ini') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overviewData.events_this_month }}</dd></div>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Tempahan Pending') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overviewData.pending_facility_bookings }}</dd></div>
+                        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><dt class="text-xs text-slate-600">{{ t('Yuran Tertunggak') }}</dt><dd class="mt-1 text-xl font-black text-slate-900 tabular-nums">{{ overviewData.fees_due_count }}</dd></div>
                     </dl>
                     <div v-if="alertItems.length" class="mt-3 rounded-xl border border-rose-200 bg-rose-50 p-3.5"><p class="text-sm font-bold text-rose-900">{{ t(alertItems[0].title) }}</p><p class="mt-1 text-xs text-rose-800">{{ alertDescription(alertItems[0]) }}</p></div>
                     <div v-else class="mt-3 rounded-xl border border-[#D5E3D8] bg-[#F4F6F1] p-3.5 text-sm font-bold text-[#123D2A]">{{ t('Tiada tindakan tertunggak pada masa ini.') }}</div>

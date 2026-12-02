@@ -3558,4 +3558,22 @@ class AppLocalizationsMs extends AppLocalizations {
   String formAutofillResult(Object count) {
     return '$count medan diisi daripada profil anda.';
   }
+
+  @override
+  String get updateChecking => 'Menyemak kemas kini myWAP…';
+
+  @override
+  String get updateRequiredTitle => 'Kemas kini myWAP untuk teruskan';
+
+  @override
+  String get updateRequiredBody => 'Versi baharu myWAP tersedia. Kemas kini di Google Play sebelum menggunakan aplikasi.';
+
+  @override
+  String get updateGooglePlay => 'Kemas kini di Google Play';
+
+  @override
+  String get updateOpening => 'Membuka Google Play…';
+
+  @override
+  String get updateFailed => 'Kemas kini belum selesai. Semak sambungan internet dan tekan butang kemas kini untuk cuba lagi.';
 }

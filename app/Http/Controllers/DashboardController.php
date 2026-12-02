@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\AdminService;
 use App\Services\RegistrationShareService;
 use Illuminate\Foundation\Application;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -108,7 +109,7 @@ class DashboardController extends Controller
     public function admin(Request $request): Response
     {
         $user = $request->user();
-        $data = app(AdminService::class)->dashboard($user);
+        $data = app(AdminService::class)->dashboard($user, fresh: true);
 
         return Inertia::render('Admin/Dashboard', [
             'organization' => $data['organization'],
@@ -120,6 +121,16 @@ class DashboardController extends Controller
                 ? $user->managedBranches()->orderBy('name')->pluck('name')->values()
                 : [],
             'registrationShare' => app(RegistrationShareService::class)->forUser($user),
+            'statsUrl' => route('admin.dashboard.stats'),
+        ]);
+    }
+
+    public function adminStats(Request $request): JsonResponse
+    {
+        $data = app(AdminService::class)->dashboard($request->user(), fresh: true);
+
+        return response()->json([
+            'overview' => $data['overview'],
         ]);
     }
 

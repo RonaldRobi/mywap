@@ -1124,5 +1124,11 @@
   "prayerManualLocationHint": "GPS tidak tersedia. Pilih lokasi untuk mendapatkan waktu solat.",
   "prayerGpsUnavailable": "GPS tidak tersedia.",
   "formAutofillButton": "Isi daripada profil",
-  "formAutofillResult": "{count} medan diisi daripada profil anda."
+  "formAutofillResult": "{count} medan diisi daripada profil anda.",
+  "updateChecking": "Menyemak kemas kini myWAP…",
+  "updateRequiredTitle": "Kemas kini myWAP untuk teruskan",
+  "updateRequiredBody": "Versi baharu myWAP tersedia. Kemas kini di Google Play sebelum menggunakan aplikasi.",
+  "updateGooglePlay": "Kemas kini di Google Play",
+  "updateOpening": "Membuka Google Play…",
+  "updateFailed": "Kemas kini belum selesai. Semak sambungan internet dan tekan butang kemas kini untuk cuba lagi."
 }

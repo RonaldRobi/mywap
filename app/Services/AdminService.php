@@ -65,12 +65,16 @@ class AdminService
      * Payload penuh dashboard admin. Web (Inertia) render terus; API
      * mengambil subset (stats / recent_activities / revenue_by_month).
      */
-    public function dashboard(User $user): array
+    public function dashboard(User $user, bool $fresh = false): array
     {
         $scope = $user->hasRole('Superadmin')
             ? 'superadmin'
             : ($user->isBranchAdmin() ? 'branch-'.implode('-', $user->managedBranchIds()) : 'admin');
         $key = 'admin.dashboard.'.$user->current_organization_id.'.'.$scope;
+
+        if ($fresh) {
+            return $this->buildDashboard($user);
+        }
 
         return Cache::remember($key, 300, fn () => $this->buildDashboard($user));
     }

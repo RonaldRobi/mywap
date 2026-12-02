@@ -18,9 +18,9 @@ class _FakeNotificationRepository implements NotificationRepository {
 
   @override
   Future<NotificationsPage> list() async => NotificationsPage(
-        notifications: List.of(_items),
-        unreadCount: _items.where((n) => !n.isRead).length,
-      );
+    notifications: List.of(_items),
+    unreadCount: _items.where((n) => !n.isRead).length,
+  );
 
   @override
   Future<void> read(String id) async {
@@ -60,32 +60,36 @@ Widget _buildApp(_FakeNotificationRepository repository) {
   );
 
   return ProviderScope(
-    overrides: [
-      notificationRepositoryProvider.overrideWithValue(repository),
-    ],
+    overrides: [notificationRepositoryProvider.overrideWithValue(repository)],
     child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
   );
 }
 
 void main() {
-  testWidgets('tapping a notification opens its full detail and marks it read', (
-    tester,
-  ) async {
-    final repository = _FakeNotificationRepository(const [_notification]);
+  testWidgets(
+    'tapping a notification opens its full detail and marks it read',
+    (tester) async {
+      final repository = _FakeNotificationRepository(const [_notification]);
 
-    await tester.pumpWidget(_buildApp(repository));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
 
-    expect(find.text('Pengumuman Baru'), findsOneWidget);
+      expect(find.text('Pengumuman Baru'), findsOneWidget);
 
-    await tester.tap(find.text('Pengumuman Baru'));
-    await tester.pumpAndSettle();
+      await tester.tap(find.text('Pengumuman Baru'));
+      await tester.pumpAndSettle();
 
-    expect(find.text('PENGUMUMAN'), findsOneWidget);
-    expect(
-      find.text('Kandungan penuh notifikasi yang boleh dibaca oleh ahli.'),
-      findsOneWidget,
-    );
-    expect(repository.readIds, ['n1']);
-  });
+      expect(find.text('PENGUMUMAN'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.text(
+            'Kandungan penuh notifikasi yang boleh dibaca oleh ahli.',
+          ),
+        ),
+        findsOneWidget,
+      );
+      expect(repository.readIds, ['n1']);
+    },
+  );
 }

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Branch;
 use App\Models\Organization;
 use App\Models\User;
+use App\Services\AdminService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -150,6 +151,41 @@ class OrgAdminAccessTest extends TestCase
             ->assertRedirect(route('admin.dashboard'));
 
         $this->actingAs($branchAdmin)->get('/branch-change-requests')->assertForbidden();
+    }
+
+    public function test_web_dashboard_reflects_new_member_even_when_cache_is_warm(): void
+    {
+        app(AdminService::class)->dashboard($this->admin);
+
+        $before = $this->actingAs($this->admin)
+            ->get('/admin/dashboard')
+            ->viewData('page')['props']['overview']['total_members'] ?? null;
+
+        $this->makeMember('Ahli Baharu', $this->abim, $this->johor);
+
+        $after = $this->actingAs($this->admin)
+            ->get('/admin/dashboard')
+            ->viewData('page')['props']['overview']['total_members'] ?? null;
+
+        $this->assertNotNull($before);
+        $this->assertSame($before + 1, $after);
+    }
+
+    public function test_web_dashboard_stats_endpoint_reflects_new_member(): void
+    {
+        app(AdminService::class)->dashboard($this->admin);
+
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.dashboard.stats'))
+            ->assertOk()
+            ->assertJsonPath('overview.total_members', 2);
+
+        $this->makeMember('Ahli Baharu', $this->abim, $this->johor);
+
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.dashboard.stats'))
+            ->assertOk()
+            ->assertJsonPath('overview.total_members', 3);
     }
 
     public function test_admin_cannot_manage_members_of_other_organization(): void

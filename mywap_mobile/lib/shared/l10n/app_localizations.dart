@@ -6844,6 +6844,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} fields filled from your profile.'**
   String formAutofillResult(Object count);
+
+  /// No description provided for @updateChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for myWAP updates…'**
+  String get updateChecking;
+
+  /// No description provided for @updateRequiredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Update myWAP to continue'**
+  String get updateRequiredTitle;
+
+  /// No description provided for @updateRequiredBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version of myWAP is available. Update in Google Play before using the app.'**
+  String get updateRequiredBody;
+
+  /// No description provided for @updateGooglePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Update in Google Play'**
+  String get updateGooglePlay;
+
+  /// No description provided for @updateOpening.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening Google Play…'**
+  String get updateOpening;
+
+  /// No description provided for @updateFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The update was not completed. Check your internet connection and tap the update button to try again.'**
+  String get updateFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

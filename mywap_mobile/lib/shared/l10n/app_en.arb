@@ -1757,5 +1757,11 @@
   "prayerManualLocationHint": "GPS is unavailable. Choose a location to get prayer times.",
   "prayerGpsUnavailable": "GPS is unavailable.",
   "formAutofillButton": "Fill from profile",
-  "formAutofillResult": "{count} fields filled from your profile."
+  "formAutofillResult": "{count} fields filled from your profile.",
+  "updateChecking": "Checking for myWAP updates…",
+  "updateRequiredTitle": "Update myWAP to continue",
+  "updateRequiredBody": "A newer version of myWAP is available. Update in Google Play before using the app.",
+  "updateGooglePlay": "Update in Google Play",
+  "updateOpening": "Opening Google Play…",
+  "updateFailed": "The update was not completed. Check your internet connection and tap the update button to try again."
 }

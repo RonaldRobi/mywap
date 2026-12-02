@@ -8,13 +8,14 @@ import '../../../shared/l10n/l10n.dart';
 import '../../../shared/theme/app_colors.dart';
 import '../../auth/application/auth_controller.dart';
 import '../../events/application/event_providers.dart';
+import '../application/attendance_web_check_in.dart';
 
 /// Sasaran deep link: `/events/{id}/attend/{token}`.
 ///
 /// Dibuka terus daripada pautan Universal Link / App Link (QR program),
 /// tanpa perlu membuka skrin kamera. Rekod kehadiran secara automatik:
 /// - Ahli login → check-in terus (walk-in disokong backend).
-/// - Belum login → dialog gesa log masuk.
+/// - Belum login → borang kehadiran tetamu dibuka di pelayar.
 class AttendanceCheckInScreen extends ConsumerStatefulWidget {
   const AttendanceCheckInScreen({
     super.key,
@@ -37,17 +38,23 @@ class _AttendanceCheckInScreenState
   @override
   void initState() {
     super.initState();
+    ref.listenManual(authControllerProvider, (_, next) {
+      if (next is! AuthLoading) {
+        Future.microtask(_begin);
+      }
+    });
     // Tunggu satu bingkai supaya navigasi selesai sebelum dialog/check-in.
     WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
   }
 
   Future<void> _begin() async {
     if (_started || !mounted) return;
+    final auth = ref.read(authControllerProvider);
+    if (auth is AuthLoading) return;
     _started = true;
 
-    final user = ref.read(currentUserProvider);
-    if (user == null) {
-      await _promptLogin();
+    if (auth is! AuthAuthenticated) {
+      await _openGuestCheckIn();
       return;
     }
     await _checkWindowThenSubmit();
@@ -109,38 +116,43 @@ class _AttendanceCheckInScreenState
     );
   }
 
-  Future<void> _promptLogin() async {
-    final goLogin = await showDialog<bool>(
+  /// Tetamu tanpa akaun merekod kehadiran melalui borang web yang sama.
+  Future<void> _openGuestCheckIn() async {
+    final opened = await openAttendanceWebCheckIn(
+      attendanceWebCheckInUri(widget.eventId, widget.token),
+    );
+    if (!mounted) return;
+    if (opened) {
+      context.go('/home');
+      return;
+    }
+    await _showOpenFailed();
+  }
+
+  Future<void> _showOpenFailed() async {
+    await showDialog<void>(
       context: context,
       barrierDismissible: false,
       builder:
           (dialogContext) => AlertDialog(
             icon: const Icon(
-              Icons.lock_outline,
-              color: AppColors.movementGreen,
+              Icons.error_outline,
+              color: AppColors.error,
               size: 40,
             ),
-            title: Text(context.l10n.scanLoginRequiredTitle),
-            content: Text(context.l10n.scanLoginRequiredBody),
+            title: Text(context.l10n.scanFailedTitle),
+            content: Text(context.l10n.scanUnexpectedErrorRetry),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(false),
-                child: Text(context.l10n.scanCancelButton),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.of(dialogContext).pop(true),
-                child: Text(context.l10n.scanLoginButton),
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  if (mounted) context.go('/home');
+                },
+                child: Text(context.l10n.scanCloseButton),
               ),
             ],
           ),
     );
-    if (!mounted) return;
-    if (goLogin == true) {
-      context.go('/login');
-      return;
-    }
-    // Batal — kembali ke laman utama.
-    context.go('/home');
   }
 
   Future<void> _submit() async {

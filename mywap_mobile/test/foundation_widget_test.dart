@@ -16,6 +16,7 @@ import 'package:mywap_mobile/features/member/presentation/main_shell.dart';
 import 'package:mywap_mobile/features/menu/presentation/menu_screen.dart';
 import 'package:mywap_mobile/features/profile/application/profile_providers.dart';
 import 'package:mywap_mobile/features/profile/data/models/profile_data.dart';
+import 'package:mywap_mobile/features/infaq/presentation/infaq_landing_screen.dart';
 
 class _FakeTokenStorage extends TokenStorage {
   _FakeTokenStorage() : super();
@@ -239,7 +240,7 @@ void main() {
 
     router.go('/infaq');
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.volunteer_activism_outlined), findsWidgets);
+    expect(find.byType(InfaqScreen), findsOneWidget);
 
     router.go('/menu');
     await tester.pumpAndSettle();
@@ -266,7 +267,7 @@ void main() {
     // Beranda awam menjalankan karusel auto-main, jadi `pumpAndSettle` tidak
     // akan pernah reda di sini — pam bingkai berjangka masa sebaliknya
     // sehingga splash selesai dan shell tetamu dipasang.
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 60; i++) {
       await tester.pump(const Duration(milliseconds: 250));
       if (find.text('Menu').evaluate().isNotEmpty) break;
     }

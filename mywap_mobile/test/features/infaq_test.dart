@@ -22,11 +22,7 @@ class _FakeAuthController extends AuthController {
 }
 
 class _FakeInfaqRepository implements InfaqRepository {
-  _FakeInfaqRepository({
-    this.listData,
-    this.detailData,
-    this.error,
-  });
+  _FakeInfaqRepository({this.listData, this.detailData, this.error});
 
   final InfaqListData? listData;
   final InfaqDetail? detailData;
@@ -217,16 +213,16 @@ void main() {
 
     expect(find.text('Bina Surau Baru'), findsOneWidget);
     expect(find.text('Kempen pembinaan surau komuniti.'), findsOneWidget);
-    expect(find.text('Penerangan'), findsOneWidget);
-    expect(find.text('Sumbang Sekarang'), findsOneWidget);
+    expect(find.text('Mengenai Kempen Ini'), findsOneWidget);
+    expect(find.text('Infaq Sekarang'), findsOneWidget);
 
     await tester.scrollUntilVisible(
-      find.text('Sumbangan Terkini'),
+      find.text('Doa & Sokongan Terkini'),
       400,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    expect(find.text('Sumbangan Terkini'), findsOneWidget);
+    expect(find.text('Doa & Sokongan Terkini'), findsOneWidget);
     expect(find.text('Ali'), findsOneWidget);
     expect(find.textContaining('Semoga dipermudahkan'), findsOneWidget);
     expect(find.textContaining(Formatters.currency(100)), findsOneWidget);
@@ -253,14 +249,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(
-      find.text('Sumbang Sekarang'),
-      400,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Sumbang Sekarang'));
+    await tester.tap(find.text('Infaq Sekarang'));
     await tester.pumpAndSettle();
 
     // Donations are completed outside the app (on the website). In tests the

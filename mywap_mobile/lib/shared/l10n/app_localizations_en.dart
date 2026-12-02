@@ -3558,4 +3558,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String formAutofillResult(Object count) {
     return '$count fields filled from your profile.';
   }
+
+  @override
+  String get updateChecking => 'Checking for myWAP updates…';
+
+  @override
+  String get updateRequiredTitle => 'Update myWAP to continue';
+
+  @override
+  String get updateRequiredBody => 'A newer version of myWAP is available. Update in Google Play before using the app.';
+
+  @override
+  String get updateGooglePlay => 'Update in Google Play';
+
+  @override
+  String get updateOpening => 'Opening Google Play…';
+
+  @override
+  String get updateFailed => 'The update was not completed. Check your internet connection and tap the update button to try again.';
 }

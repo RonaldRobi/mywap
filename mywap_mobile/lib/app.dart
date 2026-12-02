@@ -10,6 +10,7 @@ import 'core/localization/app_locale.dart';
 import 'core/push/push_providers.dart';
 import 'core/router/app_router.dart';
 import 'core/utils/formatters.dart';
+import 'core/update/android_update_gate.dart';
 import 'features/auth/application/auth_controller.dart';
 import 'features/notifications/application/notification_providers.dart';
 import 'features/notifications/presentation/notification_format.dart';
@@ -92,6 +93,9 @@ class _MyWapAppState extends ConsumerState<MyWapApp> {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       routerConfig: router,
+      builder:
+          (context, child) =>
+              AndroidUpdateGate(onReady: _tryRoutePending, child: child!),
       scaffoldMessengerKey: messengerKey,
       locale: locale,
       supportedLocales: const [Locale('ms'), Locale('en')],

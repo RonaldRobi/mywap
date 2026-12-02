@@ -112,14 +112,14 @@ void main() {
       expect(find.text('Ahmad bin Ali'), findsOneWidget);
       expect(find.text('No. Ahli: M-1001'), findsOneWidget);
       expect(find.text('Wadah Kuala Lumpur'), findsWidgets);
-      expect(find.text('Member'), findsOneWidget);
-      expect(find.text('Yuran Belum Dibayar'), findsOneWidget);
+      expect(find.text('Status Yuran Tahunan'), findsOneWidget);
+      expect(find.text('TERTUNGGAK'), findsOneWidget);
       expect(find.text('Amaun tertunggak: RM50'), findsOneWidget);
       expect(find.text('ahmad@example.com'), findsOneWidget);
       expect(find.text('0123456789'), findsOneWidget);
       expect(find.text('900520-10-1234'), findsOneWidget);
-      expect(find.text('Sunting Profil'), findsOneWidget);
-      expect(find.text('Perjalanan Ahli'), findsOneWidget);
+      expect(find.text('Ubah'), findsOneWidget);
+      expect(find.text('PERJALANAN AHLI'), findsOneWidget);
       expect(find.textContaining('Wadah Kuala Lumpur'), findsWidgets);
     });
 
@@ -266,8 +266,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Log masuk dengan Face ID'), findsOneWidget);
-      expect(find.text('Log masuk dengan Cap Jari'), findsNothing);
+      expect(find.text('Log Masuk Face ID'), findsOneWidget);
+      expect(find.text('Log Masuk Cap Jari'), findsNothing);
     });
 
     testWidgets('biometric tile shows Cap Jari when hasFaceId is false', (
@@ -288,8 +288,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Log masuk dengan Cap Jari'), findsOneWidget);
-      expect(find.text('Log masuk dengan Face ID'), findsNothing);
+      expect(find.text('Log Masuk Cap Jari'), findsOneWidget);
+      expect(find.text('Log Masuk Face ID'), findsNothing);
     });
   });
 
