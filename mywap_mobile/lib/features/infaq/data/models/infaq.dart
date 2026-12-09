@@ -67,6 +67,7 @@ class InfaqInfo {
     this.title,
     this.description,
     this.imagePath,
+    this.galleryUrls = const [],
     this.type,
     this.allowRecurring = false,
     this.targetAmount,
@@ -92,6 +93,7 @@ class InfaqInfo {
   final String? title;
   final String? description;
   final String? imagePath;
+  final List<String> galleryUrls;
   final String? type;
   final bool allowRecurring;
   final double? targetAmount;
@@ -117,6 +119,7 @@ class InfaqInfo {
         title: json['title'] as String?,
         description: json['description'] as String?,
         imagePath: json['image_path'] as String?,
+        galleryUrls: (json['gallery_urls'] as List?)?.whereType<String>().toList() ?? const [],
         type: json['type'] as String?,
         allowRecurring: parseBoolValue(json['allow_recurring']),
         targetAmount: parseDoubleValue(json['target_amount']),

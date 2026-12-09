@@ -12,6 +12,7 @@ use App\Models\LibraryItem;
 use App\Models\NewsPost;
 use App\Models\Organization;
 use App\Models\Payment;
+use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 use App\Services\AdminService;
 use App\Services\RegistrationShareService;
@@ -132,6 +133,36 @@ class DashboardController extends Controller
         return response()->json([
             'overview' => $data['overview'],
         ]);
+    }
+
+    public function adminMembers(Request $request, string $category): JsonResponse
+    {
+        abort_unless(in_array($category, ['active', 'inactive', 'new'], true), 404);
+
+        $user = $request->user();
+        $isSuperadmin = $user->hasRole('Superadmin');
+        $branchIds = $user->isBranchAdmin() ? $user->managedBranchIds() : [];
+
+        $members = User::withoutGlobalScope(OrganizationScope::class)
+            ->excludeAdminPanel()
+            ->when(! $isSuperadmin, fn ($query) => $query->where('current_organization_id', $user->current_organization_id))
+            ->when($branchIds !== [], fn ($query) => $query->whereIn('branch_id', $branchIds))
+            ->when($category === 'active', fn ($query) => $query->where('is_active', true))
+            ->when($category === 'inactive', fn ($query) => $query->where('is_active', false))
+            ->when($category === 'new', fn ($query) => $query->where('created_at', '>=', now()->subDays(30)))
+            ->with($isSuperadmin ? ['organization:id,name'] : [])
+            ->orderByDesc('created_at')
+            ->orderBy('name')
+            ->paginate(30)
+            ->through(fn (User $member) => [
+                'id' => $member->id,
+                'name' => $member->name,
+                'member_no' => $member->member_no,
+                'registered_at' => $member->created_at?->toDateString(),
+                'organization' => $member->organization?->name,
+            ]);
+
+        return response()->json($members);
     }
 
     public function member(Request $request): Response

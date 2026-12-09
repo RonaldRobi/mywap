@@ -15,6 +15,12 @@ const systemLogo = computed(() => page.props.brand?.system_logo_path ?? null);
 
 const activeTab = ref('description');
 const showLightbox = ref(false);
+const activeImageIndex = ref(0);
+const galleryImages = computed(() => [
+    props.infaq.image_path,
+    ...(props.infaq.gallery_urls ?? []),
+].filter((image, index, images) => image && images.indexOf(image) === index));
+const activeImage = computed(() => galleryImages.value[activeImageIndex.value] ?? null);
 const showFaq = ref(false);
 const linkCopied = ref(false);
 const animatedAmount = ref(0);
@@ -136,9 +142,9 @@ function onKeydown(e) {
                     <!-- Infaq Details Card -->
                     <article class="overflow-hidden rounded-3xl border border-gray-100 bg-white shadow-sm">
                         <!-- Hero Image with Impact Stats Overlay -->
-                        <div class="bg-gray-100 w-full relative cursor-pointer" @click="infaq.image_path && (showLightbox = true)">
-                            <div v-if="infaq.image_path" class="aspect-[16/9] md:aspect-[16/7] w-full">
-                                <img :src="infaq.image_path" :alt="infaq.title" class="h-full w-full object-cover transition duration-300 hover:brightness-105">
+                        <div class="bg-gray-100 w-full relative cursor-pointer" @click="activeImage && (showLightbox = true)">
+                            <div v-if="activeImage" class="aspect-[16/9] md:aspect-[16/7] w-full">
+                                <img :src="activeImage" :alt="`${infaq.title}, gambar ${activeImageIndex + 1}`" class="h-full w-full object-cover transition duration-300 hover:brightness-105">
                             </div>
                             <div v-else class="aspect-[16/9] md:aspect-[16/7] w-full bg-gradient-to-br from-emerald-600 to-emerald-900 flex items-center justify-center">
                                 <svg class="w-20 h-20 text-white/30" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
@@ -146,7 +152,7 @@ function onKeydown(e) {
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-slate-900/30 to-transparent"></div>
 
                             <!-- Zoom icon hint -->
-                            <div v-if="infaq.image_path" class="absolute top-4 right-4 bg-white/20 backdrop-blur-sm rounded-lg p-2 text-white/80 opacity-0 hover:opacity-100 transition-opacity duration-200">
+                            <div v-if="activeImage" class="absolute top-4 right-4 bg-white/20 backdrop-blur-sm rounded-lg p-2 text-white/80 opacity-0 hover:opacity-100 transition-opacity duration-200">
                                 <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
                             </div>
 
@@ -184,13 +190,23 @@ function onKeydown(e) {
                             </div>
                         </div>
 
+                        <div v-if="galleryImages.length > 1" class="flex gap-2 overflow-x-auto px-4 py-3 md:px-6" aria-label="Galeri gambar kempen">
+                            <button v-for="(image, index) in galleryImages" :key="image" type="button"
+                                class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border-2 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+                                :class="activeImageIndex === index ? 'border-emerald-700' : 'border-transparent opacity-75 hover:opacity-100'"
+                                :aria-label="`Papar gambar ${index + 1}`" :aria-pressed="activeImageIndex === index"
+                                @click="activeImageIndex = index">
+                                <img :src="image" :alt="`Gambar kempen ${index + 1}`" class="h-full w-full object-cover" />
+                            </button>
+                        </div>
+
                         <!-- Lightbox Modal -->
                         <Teleport to="body">
-                            <div v-if="showLightbox && infaq.image_path" class="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4" @click="showLightbox = false">
+                            <div v-if="showLightbox && activeImage" class="fixed inset-0 z-[100] bg-black/90 flex items-center justify-center p-4" @click="showLightbox = false">
                                 <button @click.stop="showLightbox = false" class="absolute top-4 right-4 text-white/70 hover:text-white transition p-2 z-10">
                                     <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                                 </button>
-                                <img :src="infaq.image_path" :alt="infaq.title" class="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl" @click.stop />
+                                <img :src="activeImage" :alt="`${infaq.title}, gambar ${activeImageIndex + 1}`" class="max-w-full max-h-[90vh] object-contain rounded-2xl shadow-2xl" @click.stop />
                             </div>
                         </Teleport>
 

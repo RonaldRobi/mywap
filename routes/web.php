@@ -166,6 +166,7 @@ Route::middleware(['auth', 'verified', 'profile_complete'])->group(function () {
         Route::post('/admin/events/registrations/{registration}/mark-paid', [RegistrationController::class, 'markPaid'])->name('admin.events.registrations.mark-paid');
         Route::get('/admin/dashboard', [DashboardController::class, 'admin'])->name('admin.dashboard');
         Route::get('/admin/dashboard/stats', [DashboardController::class, 'adminStats'])->name('admin.dashboard.stats');
+        Route::get('/admin/dashboard/members/{category}', [DashboardController::class, 'adminMembers'])->name('admin.dashboard.members');
         Route::get('/admin/admins', [InformationHubAdminController::class, 'adminManagement'])->name('admin.admins.index');
         Route::post('/admin/admins', [InformationHubAdminController::class, 'storeAdmin'])->name('admin.admins.store');
         Route::get('/admin/jemput-ahli', [RegistrationShareController::class, 'show'])->name('admin.jemput-ahli');

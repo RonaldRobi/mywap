@@ -200,6 +200,47 @@ class _DetailContent extends StatelessWidget {
             ),
           ),
 
+          if (infaq.galleryUrls.isNotEmpty)
+            SizedBox(
+              height: 84,
+              child: ListView.separated(
+                padding: const EdgeInsets.fromLTRB(Spacing.lg, 10, Spacing.lg, 6),
+                scrollDirection: Axis.horizontal,
+                itemCount: infaq.galleryUrls.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, index) {
+                  final imageUrl = infaq.galleryUrls[index];
+                  return Semantics(
+                    button: true,
+                    label: 'Papar gambar kempen ${index + 1}',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => showDialog<void>(
+                        context: context,
+                        builder: (context) => Dialog(
+                          backgroundColor: Colors.transparent,
+                          insetPadding: const EdgeInsets.all(16),
+                          child: InteractiveViewer(
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(14),
+                              child: AppImage(imageUrl, fit: BoxFit.contain),
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 96,
+                          child: AppImage(imageUrl, fit: BoxFit.cover),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
           Padding(
             padding: const EdgeInsets.all(Spacing.lg),
             child: Column(

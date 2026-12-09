@@ -190,7 +190,7 @@ const initials = computed(() =>
                         <span class="font-medium text-gray-800">{{ profileUser.education_level }}</span>
                     </div>
                     <div v-if="profileUser.current_profession">
-                        <span class="text-xs text-gray-400 block">Profesion</span>
+                        <span class="text-xs text-gray-400 block">Bidang kerjaya</span>
                         <span class="font-medium text-gray-800">{{ profileUser.current_profession }}</span>
                     </div>
                     <div v-if="profileUser.industry">

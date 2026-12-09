@@ -86,7 +86,7 @@ class InfaqService
      */
     public function showDetail(Infaq $infaq): array
     {
-        $infaq->load('organization:id,name,slug,logo_path,color_theme');
+        $infaq->load('organization:id,name,slug,logo_path,color_theme', 'images:id,infaq_id,path,sort_order');
 
         $recentDonations = InfaqDonation::query()
             ->where('infaq_id', $infaq->id)
@@ -134,6 +134,7 @@ class InfaqService
                 'title' => $infaq->title,
                 'description' => $infaq->description,
                 'image_path' => $infaq->image_path,
+                'gallery_urls' => $infaq->images->map(fn ($image) => asset('storage/'.$image->path))->all(),
                 'type' => $infaq->type,
                 'allow_recurring' => $infaq->allow_recurring,
                 'target_amount' => $infaq->target_amount,

@@ -53,6 +53,11 @@ class Infaq extends Model
         return $this->hasMany(InfaqDonation::class);
     }
 
+    public function images(): HasMany
+    {
+        return $this->hasMany(InfaqImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     /**
      * Whether this campaign links out to an external payment page (e.g. a DOKU
      * Payment Link) instead of using myWAP's internal donation flow.

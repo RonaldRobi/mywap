@@ -190,7 +190,7 @@ const submit = () => {
                             <p v-if="form.errors.education_level" class="mt-1 text-xs text-red-500">{{ form.errors.education_level }}</p>
                         </div>
                         <div>
-                            <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Profesion *</label>
+                            <label class="mb-1 block text-xs font-semibold uppercase tracking-wide text-gray-500">Bidang kerjaya *</label>
                             <input v-model="form.current_profession" type="text" class="w-full rounded-2xl border border-gray-200 px-4 py-3 text-sm focus:border-gray-500 focus:ring-0" placeholder="Guru" required>
                             <p v-if="form.errors.current_profession" class="mt-1 text-xs text-red-500">{{ form.errors.current_profession }}</p>
                         </div>

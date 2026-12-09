@@ -65,14 +65,44 @@ const createForm = useForm({
     is_active:       true,
     display_order:   1,
     infaq_image:     null,
+    gallery_images:  [],
 });
 
 const imagePreview = ref(null);
+const galleryPreviews = ref([]);
+const createUploadError = ref('');
+
+function validImageFile(file) {
+    return file && file.size <= 2 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(file.type);
+}
 
 function onImageChange(e) {
-    const file = e.target.files[0];
+    const file = e.target.files[0] ?? null;
+    createUploadError.value = '';
+    if (file && !validImageFile(file)) {
+        createUploadError.value = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 2MB.';
+        e.target.value = '';
+        createForm.infaq_image = null;
+        imagePreview.value = null;
+        return;
+    }
     createForm.infaq_image = file ?? null;
     imagePreview.value = file ? URL.createObjectURL(file) : null;
+}
+
+function onGalleryChange(e) {
+    const files = Array.from(e.target.files ?? []);
+    createUploadError.value = '';
+    if (files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
+        createUploadError.value = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 2MB setiap satu.';
+        e.target.value = '';
+        createForm.gallery_images = [];
+        galleryPreviews.value = [];
+        return;
+    }
+    galleryPreviews.value.forEach((preview) => URL.revokeObjectURL(preview));
+    createForm.gallery_images = files;
+    galleryPreviews.value = files.map((file) => URL.createObjectURL(file));
 }
 
 function submitCreate() {
@@ -81,6 +111,9 @@ function submitCreate() {
         onSuccess: () => {
             createForm.reset();
             imagePreview.value = null;
+            createUploadError.value = '';
+            galleryPreviews.value.forEach((preview) => URL.revokeObjectURL(preview));
+            galleryPreviews.value = [];
         },
     });
 }
@@ -102,6 +135,7 @@ function getEditForm(item) {
             is_active:       item.is_active,
             display_order:   item.display_order,
             infaq_image:     null,
+            gallery_images:  [],
         });
     }
     return editForms[item.id];
@@ -112,6 +146,19 @@ function cancelEdit()    { editingId.value = null; }
 
 function onEditImageChange(e, item) {
     getEditForm(item).infaq_image = e.target.files[0] ?? null;
+}
+
+function onEditGalleryChange(e, item) {
+    const files = Array.from(e.target.files ?? []);
+    const form = getEditForm(item);
+    if (files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
+        form.errors.gallery_images = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 2MB setiap satu.';
+        e.target.value = '';
+        form.gallery_images = [];
+        return;
+    }
+    form.errors.gallery_images = null;
+    form.gallery_images = files;
 }
 
 function submitEdit(item) {
@@ -262,7 +309,7 @@ function formatMYR(val) {
 
                             <!-- Image upload -->
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Gambar Infaq</label>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Featured image</label>
                                 <div class="flex items-start gap-4">
                                     <div v-if="imagePreview" class="shrink-0">
                                         <img :src="imagePreview" class="h-20 w-32 rounded-xl object-cover border border-gray-200"/>
@@ -270,9 +317,21 @@ function formatMYR(val) {
                                     <div class="flex-1">
                                         <input type="file" accept="image/*" @change="onImageChange"
                                             class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
-                                        <p v-if="createForm.errors.infaq_image" class="mt-1 text-xs text-red-500">{{ createForm.errors.infaq_image }}</p>
                                     </div>
                                 </div>
+                                <p class="mt-1 text-xs text-gray-500">Imej utama yang mewakili kempen.</p>
+                                <p v-if="createForm.errors.infaq_image" class="mt-1 text-xs text-red-500">{{ createForm.errors.infaq_image }}</p>
+                                <p v-if="createUploadError" class="mt-1 text-xs text-red-600">{{ createUploadError }}</p>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Galeri gambar (pilihan)</label>
+                                <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="onGalleryChange"
+                                    class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700" />
+                                <p class="mt-1 text-xs text-gray-500">Pilih sehingga 10 gambar JPG, PNG atau WebP, maksimum 2MB setiap satu.</p>
+                                <div v-if="galleryPreviews.length" class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                                    <img v-for="(preview, index) in galleryPreviews" :key="preview" :src="preview" :alt="`Pratonton galeri ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-gray-200 object-cover" />
+                                </div>
+                                <p v-if="createForm.errors.gallery_images || createForm.errors['gallery_images.0']" class="mt-1 text-xs text-red-500">{{ createForm.errors.gallery_images || createForm.errors['gallery_images.0'] }}</p>
                             </div>
                         </div>
 
@@ -433,9 +492,19 @@ function formatMYR(val) {
                                             <label :for="'edit-active-' + item.id" class="text-sm text-gray-700">Aktif</label>
                                         </div>
                                         <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Ganti Gambar (pilihan)</label>
+                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Ganti featured image (pilihan)</label>
                                             <input type="file" accept="image/*" @change="(e) => onEditImageChange(e, item)"
                                                 class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tambah gambar ke galeri (pilihan)</label>
+                                            <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="(e) => onEditGalleryChange(e, item)"
+                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
+                                            <p class="mt-1 text-xs text-gray-500">Gambar sedia ada dikekalkan. Gambar baharu akan ditambah ke galeri.</p>
+                                            <div v-if="item.gallery_urls?.length" class="mt-2 flex gap-2 overflow-x-auto pb-1">
+                                                <img v-for="(url, index) in item.gallery_urls" :key="url" :src="url" :alt="`Gambar galeri ${index + 1}`" class="h-16 w-20 shrink-0 rounded-lg object-cover" />
+                                            </div>
+                                            <p v-if="getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0']" class="mt-1 text-xs text-red-500">{{ getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0'] }}</p>
                                         </div>
                                     </div>
                                     <div class="flex justify-end gap-2 pt-1">

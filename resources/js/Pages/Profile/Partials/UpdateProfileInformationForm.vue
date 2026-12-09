@@ -379,7 +379,7 @@ function submitProfile() {
                     </div>
 
                     <div>
-                        <InputLabel for="current_profession" value="Profesion Semasa" />
+                        <InputLabel for="current_profession" value="Bidang Kerjaya" />
                         <TextInput id="current_profession" type="text" class="mt-1 block w-full" v-model="form.current_profession" />
                         <InputError class="mt-2" :message="form.errors.current_profession" />
                     </div>

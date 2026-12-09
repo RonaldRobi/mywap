@@ -38,6 +38,7 @@ class InfaqController extends Controller
             ->when(! $isSuperadmin, fn ($q) => $q->where('organization_id', $user->current_organization_id))
             ->when($branchIds !== [], fn ($q) => $q->whereIn('branch_id', $branchIds))
             ->with('organization:id,name,slug')
+            ->with('images:id,infaq_id,path,sort_order')
             ->withCount('donations')
             ->orderBy('display_order')
             ->orderByDesc('id')
@@ -50,6 +51,7 @@ class InfaqController extends Controller
                 'external_url' => $infaq->external_url,
                 'is_external' => $infaq->is_external,
                 'image_path' => $infaq->image_path,
+                'gallery_urls' => $infaq->images->map(fn ($image) => asset('storage/'.$image->path))->all(),
                 'type' => $infaq->type,
                 'allow_recurring' => $infaq->allow_recurring,
                 'target_amount' => $infaq->target_amount,
@@ -87,6 +89,8 @@ class InfaqController extends Controller
             'is_active' => ['nullable', 'boolean'],
             'display_order' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'gallery_images' => ['nullable', 'array', 'max:10'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $isExternal = filled($data['external_url'] ?? null);
@@ -102,7 +106,7 @@ class InfaqController extends Controller
             $imagePath = '/storage/'.ltrim($storedPath, '/');
         }
 
-        Infaq::create([
+        $infaq = Infaq::create([
             'organization_id' => $organizationId,
             'branch_id' => $user->isBranchAdmin()
                 ? $user->resolveManagedBranchId($request->integer('branch_id') ?: null)
@@ -119,6 +123,8 @@ class InfaqController extends Controller
             'is_active' => (bool) ($data['is_active'] ?? true),
             'display_order' => (int) ($data['display_order'] ?? 1),
         ]);
+
+        $this->storeGalleryImages($infaq, $request->file('gallery_images', []));
 
         return back()->with('success', 'Infaq berjaya dicipta.');
     }
@@ -148,6 +154,8 @@ class InfaqController extends Controller
             'is_active' => ['nullable', 'boolean'],
             'display_order' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'gallery_images' => ['nullable', 'array', 'max:10'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ]);
 
         $isExternal = filled($data['external_url'] ?? null);
@@ -186,6 +194,8 @@ class InfaqController extends Controller
             'display_order' => (int) ($data['display_order'] ?? 1),
         ]);
 
+        $this->storeGalleryImages($infaq, $request->file('gallery_images', []));
+
         return back()->with('success', 'Infaq berjaya dikemas kini.');
     }
 
@@ -210,9 +220,27 @@ class InfaqController extends Controller
             }
         }
 
+        foreach ($infaq->images as $image) {
+            Storage::disk('public')->delete($image->path);
+        }
+
         $infaq->delete();
 
         return back()->with('success', 'Infaq berjaya dipadam.');
+    }
+
+    private function storeGalleryImages(Infaq $infaq, array $files): void
+    {
+        $nextOrder = ((int) $infaq->images()->max('sort_order')) + 1;
+
+        foreach ($files as $index => $file) {
+            if (! $file) continue;
+
+            $infaq->images()->create([
+                'path' => $file->store('infaq/gallery', 'public'),
+                'sort_order' => $nextOrder + $index,
+            ]);
+        }
     }
 
     // ─── Superadmin: seed demo data ──────────────────────────────────────────

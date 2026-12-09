@@ -948,7 +948,7 @@ async function finishImport() {
                             class="inline-flex items-center gap-2 rounded-2xl bg-white border border-gray-200 px-5 py-2.5 text-sm font-bold text-gray-600 shadow-sm hover:bg-gray-50 hover:text-gray-900 transition-all hover:-translate-y-0.5"
                         >
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-                            Export CSV
+                            Muat Turun CSV
                             <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                         </button>
 
@@ -1012,7 +1012,7 @@ async function finishImport() {
                         class="inline-flex items-center gap-2 rounded-2xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-indigo-700 transition-all hover:-translate-y-0.5 disabled:opacity-50"
                     >
                         <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                        {{ importForm.processing ? 'Memproses...' : 'Import Excel' }}
+                        {{ importForm.processing ? 'Memuat naik...' : 'Muat Naik Excel' }}
                     </button>
                     <input type="file" ref="excelFileInput" class="hidden" accept=".xlsx,.xls,.csv" @change="handleExcelUpload">
 
@@ -1713,7 +1713,7 @@ async function finishImport() {
                     </div>
                 </Transition>
 
-                <!-- Import Excel Modal -->
+                <!-- Muat Naik Excel Modal -->
                 <Transition
                     enter-active-class="transition ease-out duration-200"
                     enter-from-class="opacity-0"
@@ -1729,7 +1729,7 @@ async function finishImport() {
                     >
                         <div class="w-full max-w-md rounded-2xl border border-gray-100 bg-white p-5 shadow-2xl">
                             <div class="mb-4">
-                                <h3 class="text-lg font-black text-gray-900">Import Excel</h3>
+                                <h3 class="text-lg font-black text-gray-900">Muat Naik Excel</h3>
                                 <p class="mt-1 text-sm text-gray-500">
                                     Pilih organisasi untuk data yang akan diimport. (Prefix no ahli akan ditambah secara automatik).
                                 </p>
@@ -1951,7 +1951,7 @@ async function finishImport() {
                                     </div>
                                     <div class="p-4 grid grid-cols-2 gap-x-6 gap-y-3.5">
                                         <div class="col-span-2"><p class="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Pendidikan</p><p class="text-sm font-semibold text-gray-800">{{ selectedMember.education_level || '—' }}</p></div>
-                                        <div><p class="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Profesion</p><p class="text-sm font-semibold text-gray-800">{{ selectedMember.current_profession || '—' }}</p></div>
+                                        <div><p class="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Bidang kerjaya</p><p class="text-sm font-semibold text-gray-800">{{ selectedMember.current_profession || '—' }}</p></div>
                                         <div><p class="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Industri</p><p class="text-sm font-semibold text-gray-800">{{ selectedMember.industry || '—' }}</p></div>
                                         <div><p class="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Jawatan</p><p class="text-sm font-semibold text-gray-800">{{ selectedMember.position || '—' }}</p></div>
                                         <div><p class="text-[10px] uppercase tracking-wide text-gray-400 mb-0.5">Cawangan/Negeri</p><p class="text-sm font-semibold text-gray-800">{{ selectedMember.branch_name || '—' }}</p></div>
@@ -2106,7 +2106,7 @@ async function finishImport() {
                                         <input v-model="editForm.education_level" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-gray-900 focus:ring-0">
                                     </div>
                                     <div>
-                                        <label class="mb-1 block text-xs font-semibold text-gray-500">Profesion</label>
+                                        <label class="mb-1 block text-xs font-semibold text-gray-500">Bidang kerjaya</label>
                                         <input v-model="editForm.current_profession" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-gray-900 focus:ring-0">
                                     </div>
                                     <div>

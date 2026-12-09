@@ -320,7 +320,7 @@ class ExportController extends Controller
             'No Ahli', 'Nama', 'Email', 'Phone', 'IC', 'DOB', 'Jantina', 'Status Perkahwinan',
             'Organisasi', 'Cawangan/Negeri', 'Alamat 1', 'Alamat 2', 'Poskod', 'Bandar', 'Negeri',
             'Telefon Rumah', 'Telefon Pejabat', 'No Faks',
-            'Tahap Pendidikan', 'Profesion', 'Industri', 'Kepakaran', 'Jawatan',
+            'Tahap Pendidikan', 'Bidang Kerjaya', 'Industri', 'Kepakaran', 'Jawatan',
             'Nama Kontak Kecemasan', 'Telefon Kontak Kecemasan',
             'Lokaliti', 'LinkedIn', 'Status Yuran', 'Status Aktif', 'Tarikh Daftar',
         ];
@@ -332,7 +332,7 @@ class ExportController extends Controller
             $member->member_no,
             $member->name,
             $member->email,
-            $member->phone,
+            $this->excelText($member->phone),
             $member->ic_number,
             optional($member->dob)->format('Y-m-d'),
             $member->organization?->name,
@@ -347,7 +347,7 @@ class ExportController extends Controller
             $member->member_no,
             $member->name,
             $member->email,
-            $member->phone,
+            $this->excelText($member->phone),
             $member->ic_number,
             optional($member->dob)->format('Y-m-d'),
             $member->gender,
@@ -359,16 +359,16 @@ class ExportController extends Controller
             $member->postcode,
             $member->city,
             $member->state,
-            $member->home_phone,
-            $member->office_phone,
-            $member->fax_number,
+            $this->excelText($member->home_phone),
+            $this->excelText($member->office_phone),
+            $this->excelText($member->fax_number),
             $member->education_level,
             $member->current_profession,
             $member->industry,
             $member->expertise,
             $member->position,
             $member->emergency_contact_name,
-            $member->emergency_contact_phone,
+            $this->excelText($member->emergency_contact_phone),
             $member->locality,
             $member->linkedin_url,
             $this->feeStatusLabel($fee),
@@ -387,5 +387,17 @@ class ExportController extends Controller
             'life_member' => 'Seumur Hidup',
             default => 'Belum Bayar',
         };
+    }
+
+    /** Keep phone numbers as text when Excel opens the CSV, including leading zeroes. */
+    private function excelText(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return $value;
+        }
+
+        $value = preg_replace('/[\x00-\x1F\x7F]/u', '', $value) ?? '';
+
+        return '="'.str_replace('"', '""', $value).'"';
     }
 }

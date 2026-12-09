@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import axios from 'axios';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import Modal from '@/Components/Modal.vue';
 import ExportCsvButton from '@/Components/ExportCsvButton.vue';
 import { t, locale } from '@/i18n';
 
@@ -54,6 +55,51 @@ onBeforeUnmount(() => {
 
 const shareCopied = ref(false);
 const breakdownMode = ref('state');
+const memberListCategory = ref('');
+const memberList = ref([]);
+const memberListMeta = ref({ current_page: 1, last_page: 1, total: 0 });
+const memberListLoading = ref(false);
+const memberListError = ref('');
+
+const memberListTitle = computed(() => ({
+    active: t('Senarai ahli aktif'),
+    inactive: t('Senarai ahli tidak aktif'),
+    new: t('Pendaftaran ahli baharu dalam 30 hari'),
+}[memberListCategory.value] ?? ''));
+
+async function loadMemberList(page = 1) {
+    if (!memberListCategory.value) return;
+    memberListLoading.value = true;
+    memberListError.value = '';
+    try {
+        const { data } = await axios.get(route('admin.dashboard.members', { category: memberListCategory.value }), { params: { page } });
+        memberList.value = data.data ?? [];
+        memberListMeta.value = { current_page: data.current_page ?? 1, last_page: data.last_page ?? 1, total: data.total ?? 0 };
+    } catch {
+        memberListError.value = t('Senarai ahli tidak dapat dimuatkan. Cuba lagi.');
+    } finally {
+        memberListLoading.value = false;
+    }
+}
+
+function openMemberList(category) {
+    memberListCategory.value = category;
+    memberList.value = [];
+    loadMemberList();
+}
+
+function closeMemberList() {
+    memberListCategory.value = '';
+}
+
+function formatRegistrationDate(value) {
+    return value ? new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`)) : '—';
+}
+
+function readableState(value) {
+    const state = String(value ?? '').trim();
+    return !state || state.toLowerCase() === 'tidak dinyatakan' ? t('Negeri belum diisi') : state;
+}
 
 const isManagementView = computed(() => props.organization?.slug === 'management');
 const scopeLabel = computed(() => {
@@ -76,7 +122,7 @@ const organizationItems = computed(() => overviewData.value?.org_member_counts ?
 const memberBreakdown = computed(() => {
     if (!isManagementView.value) {
         return stateItems.value.map((item) => ({
-            label: item.state ?? t('Tidak dinyatakan'),
+            label: readableState(item.state),
             count: item.count ?? 0,
             color: '#2F6B32',
         }));
@@ -87,7 +133,7 @@ const memberBreakdown = computed(() => {
 
     return (overviewData.value?.org_member_stats ?? [])
         .flatMap((org) => (org[key] ?? []).map((item) => ({
-            label: item[label] ?? t('Tidak dinyatakan'),
+            label: breakdownMode.value === 'state' ? readableState(item[label]) : (item[label] ?? t('Cawangan belum diisi')),
             count: item.count ?? 0,
             organization: org.name,
             color: org.color_theme ?? '#334155',
@@ -181,23 +227,31 @@ function activityTone(type = '') {
 
                         <dl class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
-                                <dt class="text-xs text-slate-300">{{ t('Jumlah Ahli') }}</dt>
+                                <dt class="text-xs text-slate-300">{{ t('Jumlah keseluruhan ahli') }}</dt>
                                 <dd class="mt-1 text-2xl font-black tabular-nums">{{ overviewData.total_members }}</dd>
                             </div>
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
-                                <dt class="text-xs text-slate-300">{{ t('Ahli Aktif') }}</dt>
-                                <dd class="mt-1 text-2xl font-black text-[#B8D9C0] tabular-nums">{{ overviewData.active_members }}</dd>
+                                <dt class="text-xs text-slate-300">{{ t('Kategori ahli') }}</dt>
+                                <dd class="mt-2 grid grid-cols-2 gap-2">
+                                    <button type="button" class="min-h-11 rounded-lg bg-white/10 px-2 py-1 text-left transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" @click="openMemberList('active')">
+                                        <span class="block text-[11px] text-slate-300">{{ t('Aktif') }}</span><span class="text-lg font-black text-[#B8D9C0] tabular-nums">{{ overviewData.active_members }}</span>
+                                    </button>
+                                    <button type="button" class="min-h-11 rounded-lg bg-white/10 px-2 py-1 text-left transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" @click="openMemberList('inactive')">
+                                        <span class="block text-[11px] text-slate-300">{{ t('Tidak aktif') }}</span><span class="text-lg font-black tabular-nums">{{ overviewData.inactive_members }}</span>
+                                    </button>
+                                </dd>
                             </div>
-                            <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
-                                <dt class="text-xs text-slate-300">{{ t('Ahli Baharu (30h)') }}</dt>
+                            <button type="button" class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5 text-left transition hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" @click="openMemberList('new')">
+                                <dt class="text-xs text-slate-300">{{ t('Pendaftaran ahli baharu') }}</dt>
                                 <dd class="mt-1 text-2xl font-black tabular-nums">{{ overviewData.new_members_30d }}</dd>
-                            </div>
+                                <span class="mt-1 block text-[11px] text-slate-400">{{ t('30 hari terakhir · lihat nama dan tarikh') }}</span>
+                            </button>
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
                                 <dt class="text-xs text-slate-300">{{ t('Pengguna aplikasi') }}</dt>
                                 <dd class="mt-1 text-2xl font-black text-[#B8D9C0] tabular-nums">{{ overviewData.app_users }}</dd>
                             </div>
                             <div class="col-span-2 min-w-0 rounded-xl border border-amber-400/30 bg-amber-500/15 p-3.5 sm:col-span-1">
-                                <dt class="text-xs text-amber-200">{{ t('Yuran Tertunggak') }}</dt>
+                                <dt class="text-xs text-amber-200">{{ t('Yuran tertunggak') }}</dt>
                                 <dd class="mt-1 text-2xl font-black text-amber-300 tabular-nums">{{ overviewData.fees_due_count }}</dd>
                             </div>
                         </dl>
@@ -350,5 +404,27 @@ function activityTone(type = '') {
                     </section>
             </div>
         </main>
+        <Modal :show="!!memberListCategory" max-width="2xl" @close="closeMemberList">
+            <section class="p-5 sm:p-6" aria-labelledby="member-list-title">
+                <div class="flex items-start justify-between gap-4">
+                    <div><h2 id="member-list-title" class="text-lg font-black text-slate-900">{{ memberListTitle }}</h2><p class="mt-1 text-sm text-slate-500">{{ memberListMeta.total }} {{ t('rekod') }}</p></div>
+                    <button type="button" class="min-h-11 min-w-11 rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2F6B32]" :aria-label="t('Tutup')" @click="closeMemberList">×</button>
+                </div>
+                <p v-if="memberListError" class="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{{ memberListError }}</p>
+                <div v-else-if="memberListLoading" class="mt-4 space-y-2" aria-live="polite"><div v-for="n in 4" :key="n" class="h-14 animate-pulse rounded-xl bg-slate-100" /></div>
+                <p v-else-if="!memberList.length" class="mt-5 rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">{{ t('Tiada rekod untuk dipaparkan.') }}</p>
+                <ul v-else class="mt-4 max-h-[55vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
+                    <li v-for="member in memberList" :key="member.id" class="flex items-center justify-between gap-3 p-3 sm:p-4">
+                        <div class="min-w-0"><p class="truncate text-sm font-bold text-slate-900">{{ member.name }}</p><p v-if="member.organization" class="mt-0.5 text-xs text-slate-500">{{ member.organization }}</p><p v-else-if="member.member_no" class="mt-0.5 text-xs text-slate-500">{{ member.member_no }}</p></div>
+                        <time v-if="memberListCategory === 'new'" class="shrink-0 text-xs font-semibold text-slate-600">{{ formatRegistrationDate(member.registered_at) }}</time>
+                    </li>
+                </ul>
+                <div v-if="memberListMeta.last_page > 1" class="mt-4 flex items-center justify-between gap-3">
+                    <button type="button" class="min-h-11 rounded-lg border border-slate-200 px-3 text-sm font-semibold disabled:opacity-40" :disabled="memberListLoading || memberListMeta.current_page <= 1" @click="loadMemberList(memberListMeta.current_page - 1)">{{ t('Sebelumnya') }}</button>
+                    <span class="text-xs text-slate-500">{{ memberListMeta.current_page }} / {{ memberListMeta.last_page }}</span>
+                    <button type="button" class="min-h-11 rounded-lg border border-slate-200 px-3 text-sm font-semibold disabled:opacity-40" :disabled="memberListLoading || memberListMeta.current_page >= memberListMeta.last_page" @click="loadMemberList(memberListMeta.current_page + 1)">{{ t('Seterusnya') }}</button>
+                </div>
+            </section>
+        </Modal>
     </AppLayout>
 </template>
