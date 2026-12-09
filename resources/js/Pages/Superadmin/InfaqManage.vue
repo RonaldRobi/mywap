@@ -130,6 +130,7 @@ function submitCreate() {
 // ─── Edit forms ──────────────────────────────────────────────────────────────
 const editingId    = ref(null);
 const editForms    = {};
+const editImagePreviews = ref({});
 const editGalleryPreviews = ref({});
 
 function getEditForm(item) {
@@ -150,19 +151,39 @@ function getEditForm(item) {
     return editForms[item.id];
 }
 
-function startEdit(item) { editingId.value = item.id; }
+function startEdit(item) {
+    getEditForm(item).clearErrors();
+    editingId.value = item.id;
+}
+
 function clearEditGalleryPreviews(item) {
     (editGalleryPreviews.value[item.id] ?? []).forEach((preview) => URL.revokeObjectURL(preview));
     delete editGalleryPreviews.value[item.id];
+    if (editImagePreviews.value[item.id]) URL.revokeObjectURL(editImagePreviews.value[item.id]);
+    delete editImagePreviews.value[item.id];
 }
 
 function cancelEdit(item) {
     clearEditGalleryPreviews(item);
+    getEditForm(item).reset();
+    getEditForm(item).clearErrors();
     editingId.value = null;
 }
 
 function onEditImageChange(e, item) {
-    getEditForm(item).infaq_image = e.target.files[0] ?? null;
+    const file = e.target.files[0] ?? null;
+    const form = getEditForm(item);
+    if (!file) return;
+    if (!validImageFile(file)) {
+        form.errors.infaq_image = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 2MB.';
+        e.target.value = '';
+        return;
+    }
+    form.clearErrors('infaq_image');
+    if (editImagePreviews.value[item.id]) URL.revokeObjectURL(editImagePreviews.value[item.id]);
+    form.infaq_image = file;
+    editImagePreviews.value[item.id] = URL.createObjectURL(file);
+    e.target.value = '';
 }
 
 function onEditGalleryChange(e, item) {
@@ -203,6 +224,7 @@ onBeforeUnmount(() => {
     if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
     galleryPreviews.value.forEach((preview) => URL.revokeObjectURL(preview));
     Object.values(editGalleryPreviews.value).flat().forEach((preview) => URL.revokeObjectURL(preview));
+    Object.values(editImagePreviews.value).forEach((preview) => URL.revokeObjectURL(preview));
 });
 
 // ─── Delete ──────────────────────────────────────────────────────────────────
@@ -484,94 +506,118 @@ function formatMYR(val) {
                             </div>
 
                             <!-- ── Edit mode ───────────────────────────────── -->
-                            <div v-else class="p-4 bg-gray-50">
-                                <h4 class="mb-3 text-sm font-bold text-gray-800">Edit: {{ item.title }}</h4>
-                                <form @submit.prevent="submitEdit(item)" enctype="multipart/form-data" class="space-y-3">
-                                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                                        <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tajuk *</label>
-                                            <input v-model="getEditForm(item).title" type="text"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none"/>
-                                            <p v-if="getEditForm(item).errors.title" class="mt-1 text-xs text-red-500">{{ getEditForm(item).errors.title }}</p>
+                            <Modal v-else :show="editingId === item.id" maxWidth="4xl" @close="cancelEdit(item)">
+                                <section class="flex max-h-[90vh] flex-col bg-white" :aria-labelledby="`edit-infaq-title-${item.id}`">
+                                    <header class="flex items-start justify-between gap-4 border-b border-gray-200 px-5 py-4 sm:px-7">
+                                        <div class="min-w-0">
+                                            <h2 :id="`edit-infaq-title-${item.id}`" class="text-xl font-black text-gray-900">Kemaskini kempen infaq</h2>
+                                            <p class="mt-1 truncate text-sm text-gray-600">{{ item.title }}</p>
+                                        </div>
+                                        <button type="button" @click="cancelEdit(item)" :aria-label="'Tutup borang edit'" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl text-gray-500 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700">×</button>
+                                    </header>
+                                    <form @submit.prevent="submitEdit(item)" enctype="multipart/form-data" class="flex min-h-0 flex-col">
+                                      <div class="max-h-[70vh] overflow-y-auto px-5 py-5 sm:px-7">
+                                        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                                        <div class="sm:col-span-2 border-b border-gray-200 pb-2">
+                                            <h3 class="text-sm font-bold text-gray-900">Maklumat kempen</h3>
                                         </div>
                                         <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Penerangan</label>
-                                            <textarea v-model="getEditForm(item).description" rows="2"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none resize-none"></textarea>
+                                            <label :for="`edit-infaq-name-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Nama kempen *</label>
+                                            <input :id="`edit-infaq-name-${item.id}`" v-model="getEditForm(item).title" type="text" required maxlength="255"
+                                                class="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"/>
+                                            <p v-if="getEditForm(item).errors.title" class="mt-1 text-sm text-red-700">{{ getEditForm(item).errors.title }}</p>
                                         </div>
                                         <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Pautan Bayaran Luar (DOKU)</label>
-                                            <input v-model="getEditForm(item).external_url" type="url" placeholder="https://... (kosongkan untuk flow dalaman)"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none"/>
-                                            <p class="mt-1 text-[11px] text-gray-500">Diisi = kempen bawa terus ke DOKU (tiada progress bar/derma dalaman).</p>
-                                            <p v-if="getEditForm(item).errors.external_url" class="mt-1 text-xs text-red-500">{{ getEditForm(item).errors.external_url }}</p>
+                                            <label :for="`edit-infaq-description-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Penerangan kempen</label>
+                                            <textarea :id="`edit-infaq-description-${item.id}`" v-model="getEditForm(item).description" rows="3" maxlength="2000"
+                                                class="w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm text-gray-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"></textarea>
+                                        </div>
+                                        <div class="sm:col-span-2 border-b border-gray-200 pb-2 pt-1">
+                                            <h3 class="text-sm font-bold text-gray-900">Tetapan kutipan</h3>
+                                        </div>
+                                        <div class="sm:col-span-2">
+                                            <label :for="`edit-infaq-url-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Pautan bayaran luar <span class="font-normal text-gray-500">(pilihan)</span></label>
+                                            <input :id="`edit-infaq-url-${item.id}`" v-model="getEditForm(item).external_url" type="url" placeholder="https://..."
+                                                class="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"/>
+                                            <p class="mt-1 text-xs leading-5 text-gray-600">Isi jika penderma perlu dibawa ke halaman bayaran luar. Jika kosong, myWAP gunakan aliran derma dalaman.</p>
+                                            <p v-if="getEditForm(item).errors.external_url" class="mt-1 text-sm text-red-700">{{ getEditForm(item).errors.external_url }}</p>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Organisasi</label>
-                                            <select v-model="getEditForm(item).organization_id"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none">
-                                                <option value="">Global</option>
+                                            <label :for="`edit-infaq-organization-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Organisasi</label>
+                                            <select :id="`edit-infaq-organization-${item.id}`" v-model="getEditForm(item).organization_id"
+                                                class="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20">
+                                                <option value="">Global (semua organisasi)</option>
                                                 <option v-for="org in organizations" :key="org.id" :value="org.id">{{ org.name }}</option>
                                             </select>
                                         </div>
                                         <div>
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Jenis</label>
-                                            <select v-model="getEditForm(item).type"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none">
-                                                <option value="one_off">One-Off</option>
-                                                <option value="progress">Progress Bar</option>
+                                            <label :for="`edit-infaq-type-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Jenis kempen</label>
+                                            <select :id="`edit-infaq-type-${item.id}`" v-model="getEditForm(item).type"
+                                                class="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20">
+                                                <option value="one_off">Derma bebas</option>
+                                                <option value="progress">Kutipan bersasaran</option>
                                             </select>
                                         </div>
-                                        <div class="flex items-center gap-2 pt-4">
-                                            <input type="checkbox" :id="'edit-recurring-' + item.id" v-model="getEditForm(item).allow_recurring" class="rounded accent-emerald-600"/>
-                                            <label :for="'edit-recurring-' + item.id" class="text-sm text-gray-700">Benarkan donasi recurring</label>
-                                        </div>
                                         <div v-if="getEditForm(item).type === 'progress'">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Sasaran kutipan (RM)</label>
-                                            <input v-model="getEditForm(item).target_amount" type="number" min="1" step="0.01"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none"/>
+                                            <label :for="`edit-infaq-target-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Sasaran kutipan (RM)</label>
+                                            <input :id="`edit-infaq-target-${item.id}`" v-model="getEditForm(item).target_amount" type="number" min="1" max="9999999" step="0.01"
+                                                class="min-h-11 w-full rounded-xl border border-gray-300 bg-white px-3 text-sm focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"/>
+                                            <p v-if="getEditForm(item).errors.target_amount" class="mt-1 text-sm text-red-700">{{ getEditForm(item).errors.target_amount }}</p>
                                         </div>
-                                        <div class="flex items-center gap-2 pt-4">
-                                            <input type="checkbox" :id="'edit-active-' + item.id" v-model="getEditForm(item).is_active" class="rounded accent-emerald-600"/>
-                                            <label :for="'edit-active-' + item.id" class="text-sm text-gray-700">Aktif</label>
+                                        <label class="flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700">
+                                            <input type="checkbox" :id="'edit-recurring-' + item.id" v-model="getEditForm(item).allow_recurring" class="h-4 w-4 rounded border-gray-300 accent-emerald-700"/>
+                                            Benarkan sumbangan bulanan
+                                        </label>
+                                        <label class="flex min-h-11 items-center gap-3 rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-700">
+                                            <input type="checkbox" :id="'edit-active-' + item.id" v-model="getEditForm(item).is_active" class="h-4 w-4 rounded border-gray-300 accent-emerald-700"/>
+                                            Aktifkan kempen
+                                        </label>
+                                        <div class="sm:col-span-2 border-b border-gray-200 pb-2 pt-1">
+                                            <h3 class="text-sm font-bold text-gray-900">Imej kempen</h3>
+                                            <p class="mt-1 text-xs leading-5 text-gray-600">Imej utama digunakan pada kad kempen. Gambar galeri muncul pada halaman kempen.</p>
                                         </div>
                                         <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Ganti imej utama (pilihan)</label>
-                                            <input type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" @change="(e) => onEditImageChange(e, item)"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
+                                            <label :for="`edit-infaq-image-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Imej utama <span class="font-normal text-gray-500">(pilihan)</span></label>
+                                            <div class="flex flex-col gap-3 rounded-xl border border-gray-200 p-3 sm:flex-row sm:items-center">
+                                                <img v-if="editImagePreviews[item.id] || item.image_path" :src="editImagePreviews[item.id] || item.image_path" :alt="`Pratonton imej utama ${item.title}`" class="h-28 w-full rounded-lg object-cover sm:w-44" />
+                                                <p v-else class="flex min-h-28 flex-1 items-center justify-center rounded-lg bg-gray-50 px-4 text-center text-sm text-gray-600">Tiada imej utama dipilih</p>
+                                                <input :id="`edit-infaq-image-${item.id}`" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" @change="(e) => onEditImageChange(e, item)"
+                                                    class="min-w-0 flex-1 text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:font-semibold file:text-emerald-800"/>
+                                            </div>
+                                            <p class="mt-1 text-xs text-gray-600">JPG, PNG, WebP atau SVG; maksimum 2MB.</p>
+                                            <p v-if="getEditForm(item).errors.infaq_image" class="mt-1 text-sm text-red-700">{{ getEditForm(item).errors.infaq_image }}</p>
                                         </div>
                                         <div class="sm:col-span-2">
                                             <div class="flex items-center justify-between gap-3">
-                                                <label class="block text-xs font-semibold text-gray-600 mb-1">Tambah gambar ke galeri</label>
-                                                <span class="text-xs text-gray-500">{{ (item.gallery_urls?.length ?? 0) + getEditForm(item).gallery_images.length }} gambar</span>
+                                                <label :for="`edit-infaq-gallery-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Galeri <span class="font-normal text-gray-500">(pilihan)</span></label>
+                                                <span class="text-xs font-medium text-gray-600">{{ (item.gallery_urls?.length ?? 0) + getEditForm(item).gallery_images.length }} gambar</span>
                                             </div>
-                                            <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="(e) => onEditGalleryChange(e, item)"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
-                                            <p class="mt-1 text-xs text-gray-500">Pilih beberapa gambar serentak, atau buka semula pilihan untuk tambah lagi. JPG, PNG atau WebP, sehingga 10 gambar baharu bagi setiap simpanan; maksimum 2MB setiap satu.</p>
-                                            <div v-if="item.gallery_urls?.length" class="mt-2 flex gap-2 overflow-x-auto pb-1">
-                                                <img v-for="(url, index) in item.gallery_urls" :key="url" :src="url" :alt="`Gambar galeri ${index + 1}`" class="h-16 w-20 shrink-0 rounded-lg object-cover" />
+                                            <div class="mt-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 p-4">
+                                                <p class="text-sm font-semibold text-gray-800">Tambah gambar galeri</p>
+                                                <p class="mt-1 text-xs leading-5 text-gray-600">Pilih beberapa gambar serentak, atau buka semula pilihan untuk tambah lagi. JPG, PNG atau WebP; sehingga 10 gambar baharu setiap simpanan, maksimum 2MB setiap satu.</p>
+                                                <input :id="`edit-infaq-gallery-${item.id}`" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="(e) => onEditGalleryChange(e, item)"
+                                                    class="mt-3 block w-full text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white file:px-3 file:font-semibold file:text-emerald-800 file:ring-1 file:ring-emerald-700/30"/>
                                             </div>
-                                            <div v-if="editGalleryPreviews[item.id]?.length" class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                                                <div v-for="(preview, index) in editGalleryPreviews[item.id]" :key="preview" class="relative">
-                                                    <img :src="preview" :alt="`Pratonton gambar baharu ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-emerald-200 object-cover" />
-                                                    <button type="button" @click="removeEditGalleryImage(item, index)" :aria-label="`Buang gambar baharu ${index + 1}`" class="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-gray-800 shadow-sm hover:text-red-700">×</button>
+                                            <div v-if="item.gallery_urls?.length || editGalleryPreviews[item.id]?.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                                <img v-for="(url, index) in item.gallery_urls" :key="url" :src="url" :alt="`Gambar galeri sedia ada ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-gray-200 object-cover" />
+                                                <div v-for="(preview, index) in editGalleryPreviews[item.id] ?? []" :key="preview" class="relative">
+                                                    <img :src="preview" :alt="`Pratonton gambar galeri baharu ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-emerald-200 object-cover" />
+                                                    <button type="button" @click="removeEditGalleryImage(item, index)" :aria-label="`Buang gambar galeri baharu ${index + 1}`" class="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">×</button>
                                                 </div>
                                             </div>
                                             <p v-if="getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0']" class="mt-1 text-xs text-red-500">{{ getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0'] }}</p>
                                         </div>
-                                    </div>
-                                    <div class="flex justify-end gap-2 pt-1">
-                                        <button type="button" @click="cancelEdit(item)"
-                                            class="rounded-xl border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100">
-                                            Batal
+                                        </div>
+                                      </div>
+                                      <footer class="flex flex-col-reverse gap-2 border-t border-gray-200 bg-gray-50 px-5 py-4 sm:flex-row sm:justify-end sm:px-7">
+                                        <button type="button" @click="cancelEdit(item)" class="min-h-11 rounded-xl border border-gray-300 bg-white px-5 text-sm font-semibold text-gray-700 hover:bg-gray-100">Batal</button>
+                                        <button type="submit" :disabled="getEditForm(item).processing" class="min-h-11 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                                            {{ getEditForm(item).processing ? 'Menyimpan kempen…' : 'Simpan perubahan' }}
                                         </button>
-                                        <button type="submit" :disabled="getEditForm(item).processing"
-                                            class="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">
-                                            {{ getEditForm(item).processing ? 'Menyimpan...' : 'Simpan' }}
-                                        </button>
-                                    </div>
-                                </form>
-                            </div>
+                                      </footer>
+                                    </form>
+                                </section>
+                            </Modal>
                         </div>
                     </div>
                 </section>
