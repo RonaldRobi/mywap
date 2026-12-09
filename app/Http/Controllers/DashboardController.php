@@ -150,7 +150,7 @@ class DashboardController extends Controller
             ->when($category === 'active', fn ($query) => $query->where('is_active', true))
             ->when($category === 'inactive', fn ($query) => $query->where('is_active', false))
             ->when($category === 'new', fn ($query) => $query->where('created_at', '>=', now()->subDays(30)))
-            ->with($isSuperadmin ? ['organization:id,name'] : [])
+            ->with(['branch:id,name,state', 'organization:id,name'])
             ->orderByDesc('created_at')
             ->orderBy('name')
             ->paginate(30)
@@ -160,6 +160,8 @@ class DashboardController extends Controller
                 'member_no' => $member->member_no,
                 'registered_at' => $member->created_at?->toDateString(),
                 'organization' => $member->organization?->name,
+                'branch' => $member->branch?->name,
+                'state' => $member->branch?->state ?: $member->state,
             ]);
 
         return response()->json($members);

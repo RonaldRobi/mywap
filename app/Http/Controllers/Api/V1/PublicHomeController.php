@@ -195,8 +195,8 @@ class PublicHomeController extends Controller
         return Infaq::query()
             ->with('organization:id,name')
             ->where('is_active', true)
-            ->orderBy('display_order')
-            ->latest('id')
+            ->latest()
+            ->orderByDesc('id')
             ->take(6)
             ->get()
             ->map(fn (Infaq $infaq) => [

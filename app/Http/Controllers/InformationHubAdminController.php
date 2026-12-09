@@ -125,6 +125,10 @@ class InformationHubAdminController extends Controller
             $query->where('current_organization_id', $organizationIdFilter);
         }
 
+        if ($profileId = $request->integer('member_id')) {
+            $query->whereKey($profileId);
+        }
+
         if ($isBranchAdmin) {
             $requestedBranchId = $branchIdFilter ? (int) $branchIdFilter : null;
 
@@ -302,6 +306,7 @@ class InformationHubAdminController extends Controller
         }
 
         return Inertia::render('Admin/InformationHubManage', [
+            'profileId' => $request->integer('member_id') ?: null,
             'isSuperadmin' => $isSuperadmin,
             'isBranchAdmin' => $isBranchAdmin,
             'managedBranchId' => $managedBranchId,

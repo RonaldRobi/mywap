@@ -415,8 +415,20 @@ function activityTone(type = '') {
                 <p v-else-if="!memberList.length" class="mt-5 rounded-xl bg-slate-50 p-5 text-center text-sm text-slate-600">{{ t('Tiada rekod untuk dipaparkan.') }}</p>
                 <ul v-else class="mt-4 max-h-[55vh] divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-200">
                     <li v-for="member in memberList" :key="member.id" class="flex items-center justify-between gap-3 p-3 sm:p-4">
-                        <div class="min-w-0"><p class="truncate text-sm font-bold text-slate-900">{{ member.name }}</p><p v-if="member.organization" class="mt-0.5 text-xs text-slate-500">{{ member.organization }}</p><p v-else-if="member.member_no" class="mt-0.5 text-xs text-slate-500">{{ member.member_no }}</p></div>
-                        <time v-if="memberListCategory === 'new'" class="shrink-0 text-xs font-semibold text-slate-600">{{ formatRegistrationDate(member.registered_at) }}</time>
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate text-sm font-bold text-slate-900">{{ member.name }}</p>
+                            <p v-if="memberListCategory === 'new'" class="mt-1 text-xs text-slate-500">
+                                <span>{{ member.branch || t('Cawangan belum diisi') }}</span>
+                                <span class="px-1" aria-hidden="true">·</span>
+                                <span>{{ member.state || t('Negeri belum diisi') }}</span>
+                            </p>
+                            <p v-else-if="member.organization" class="mt-0.5 text-xs text-slate-500">{{ member.organization }}</p>
+                            <p v-else-if="member.member_no" class="mt-0.5 text-xs text-slate-500">{{ member.member_no }}</p>
+                        </div>
+                        <div class="shrink-0 text-right">
+                            <time v-if="memberListCategory === 'new'" class="block text-xs font-semibold text-slate-600">{{ formatRegistrationDate(member.registered_at) }}</time>
+                            <Link v-if="memberListCategory === 'new'" :href="route('admin.hub.manage', { member_id: member.id })" class="mt-1 inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-semibold text-[#2F6B32] underline underline-offset-2 hover:bg-emerald-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2F6B32]">{{ t('Lihat profil') }}</Link>
+                        </div>
                     </li>
                 </ul>
                 <div v-if="memberListMeta.last_page > 1" class="mt-4 flex items-center justify-between gap-3">

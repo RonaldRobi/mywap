@@ -40,7 +40,7 @@ class InfaqController extends Controller
             ->with('organization:id,name,slug')
             ->with('images:id,infaq_id,path,sort_order')
             ->withCount('donations')
-            ->orderBy('display_order')
+            ->orderByDesc('created_at')
             ->orderByDesc('id')
             ->get()
             ->map(fn (Infaq $infaq) => [
@@ -87,7 +87,6 @@ class InfaqController extends Controller
             'allow_recurring' => ['nullable', 'boolean'],
             'target_amount' => ['nullable', 'numeric', 'min:1', 'max:9999999'],
             'is_active' => ['nullable', 'boolean'],
-            'display_order' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -121,7 +120,6 @@ class InfaqController extends Controller
             'target_amount' => $data['type'] === 'progress' ? ($data['target_amount'] ?? null) : null,
             'collected_amount' => 0,
             'is_active' => (bool) ($data['is_active'] ?? true),
-            'display_order' => (int) ($data['display_order'] ?? 1),
         ]);
 
         $this->storeGalleryImages($infaq, $request->file('gallery_images', []));
@@ -152,7 +150,6 @@ class InfaqController extends Controller
             'allow_recurring' => ['nullable', 'boolean'],
             'target_amount' => ['nullable', 'numeric', 'min:1', 'max:9999999'],
             'is_active' => ['nullable', 'boolean'],
-            'display_order' => ['nullable', 'integer', 'min:1', 'max:9999'],
             'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -191,7 +188,6 @@ class InfaqController extends Controller
             'allow_recurring' => $isExternal ? false : (bool) ($data['allow_recurring'] ?? false),
             'target_amount' => $data['type'] === 'progress' ? ($data['target_amount'] ?? null) : null,
             'is_active' => (bool) ($data['is_active'] ?? false),
-            'display_order' => (int) ($data['display_order'] ?? 1),
         ]);
 
         $this->storeGalleryImages($infaq, $request->file('gallery_images', []));

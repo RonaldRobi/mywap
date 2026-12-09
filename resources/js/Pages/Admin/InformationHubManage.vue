@@ -4,6 +4,7 @@ import { Head, Link, useForm, router, usePage } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
 const props = defineProps({
+    profileId: { type: Number, default: null },
     isSuperadmin: Boolean,
     isBranchAdmin: Boolean,
     managedBranchId: Number,
@@ -92,6 +93,12 @@ function closeExportMenuOnClick() {
 
 onMounted(() => document.addEventListener('click', closeExportMenuOnClick));
 onUnmounted(() => document.removeEventListener('click', closeExportMenuOnClick));
+
+onMounted(() => {
+    if (!props.profileId) return;
+    const member = props.members.data.find((row) => Number(row.id) === Number(props.profileId));
+    if (member) viewProfile(member);
+});
 
 // Activity Log state
 const activityLogs = ref([]);

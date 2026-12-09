@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, onBeforeUnmount } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import Modal from '@/Components/Modal.vue';
@@ -54,6 +54,7 @@ const props = defineProps({
 });
 
 // ─── Create form ─────────────────────────────────────────────────────────────
+const showCreateModal = ref(false);
 const createForm = useForm({
     organization_id: '',
     title:           '',
@@ -63,7 +64,6 @@ const createForm = useForm({
     allow_recurring: false,
     target_amount:   '',
     is_active:       true,
-    display_order:   1,
     infaq_image:     null,
     gallery_images:  [],
 });
@@ -82,10 +82,12 @@ function onImageChange(e) {
     if (file && !validImageFile(file)) {
         createUploadError.value = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 2MB.';
         e.target.value = '';
+        if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
         createForm.infaq_image = null;
         imagePreview.value = null;
         return;
     }
+    if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
     createForm.infaq_image = file ?? null;
     imagePreview.value = file ? URL.createObjectURL(file) : null;
 }
@@ -93,16 +95,21 @@ function onImageChange(e) {
 function onGalleryChange(e) {
     const files = Array.from(e.target.files ?? []);
     createUploadError.value = '';
-    if (files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
+    if (createForm.gallery_images.length + files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
         createUploadError.value = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 2MB setiap satu.';
         e.target.value = '';
-        createForm.gallery_images = [];
-        galleryPreviews.value = [];
         return;
     }
-    galleryPreviews.value.forEach((preview) => URL.revokeObjectURL(preview));
-    createForm.gallery_images = files;
-    galleryPreviews.value = files.map((file) => URL.createObjectURL(file));
+    createForm.clearErrors(...Object.keys(createForm.errors).filter((key) => key === 'gallery_images' || key.startsWith('gallery_images.')));
+    createForm.gallery_images = [...createForm.gallery_images, ...files];
+    galleryPreviews.value = [...galleryPreviews.value, ...files.map((file) => URL.createObjectURL(file))];
+    e.target.value = '';
+}
+
+function removeCreateGalleryImage(index) {
+    URL.revokeObjectURL(galleryPreviews.value[index]);
+    createForm.gallery_images.splice(index, 1);
+    galleryPreviews.value.splice(index, 1);
 }
 
 function submitCreate() {
@@ -110,6 +117,8 @@ function submitCreate() {
         preserveScroll: true,
         onSuccess: () => {
             createForm.reset();
+            showCreateModal.value = false;
+            if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
             imagePreview.value = null;
             createUploadError.value = '';
             galleryPreviews.value.forEach((preview) => URL.revokeObjectURL(preview));
@@ -121,6 +130,7 @@ function submitCreate() {
 // ─── Edit forms ──────────────────────────────────────────────────────────────
 const editingId    = ref(null);
 const editForms    = {};
+const editGalleryPreviews = ref({});
 
 function getEditForm(item) {
     if (!editForms[item.id]) {
@@ -133,7 +143,6 @@ function getEditForm(item) {
             allow_recurring: item.allow_recurring ?? false,
             target_amount:   item.target_amount ?? '',
             is_active:       item.is_active,
-            display_order:   item.display_order,
             infaq_image:     null,
             gallery_images:  [],
         });
@@ -142,7 +151,15 @@ function getEditForm(item) {
 }
 
 function startEdit(item) { editingId.value = item.id; }
-function cancelEdit()    { editingId.value = null; }
+function clearEditGalleryPreviews(item) {
+    (editGalleryPreviews.value[item.id] ?? []).forEach((preview) => URL.revokeObjectURL(preview));
+    delete editGalleryPreviews.value[item.id];
+}
+
+function cancelEdit(item) {
+    clearEditGalleryPreviews(item);
+    editingId.value = null;
+}
 
 function onEditImageChange(e, item) {
     getEditForm(item).infaq_image = e.target.files[0] ?? null;
@@ -151,14 +168,25 @@ function onEditImageChange(e, item) {
 function onEditGalleryChange(e, item) {
     const files = Array.from(e.target.files ?? []);
     const form = getEditForm(item);
-    if (files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
+    if (form.gallery_images.length + files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
         form.errors.gallery_images = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 2MB setiap satu.';
         e.target.value = '';
-        form.gallery_images = [];
         return;
     }
-    form.errors.gallery_images = null;
-    form.gallery_images = files;
+    form.clearErrors(...Object.keys(form.errors).filter((key) => key === 'gallery_images' || key.startsWith('gallery_images.')));
+    form.gallery_images = [...form.gallery_images, ...files];
+    editGalleryPreviews.value[item.id] = [
+        ...(editGalleryPreviews.value[item.id] ?? []),
+        ...files.map((file) => URL.createObjectURL(file)),
+    ];
+    e.target.value = '';
+}
+
+function removeEditGalleryImage(item, index) {
+    const form = getEditForm(item);
+    URL.revokeObjectURL(editGalleryPreviews.value[item.id][index]);
+    form.gallery_images.splice(index, 1);
+    editGalleryPreviews.value[item.id].splice(index, 1);
 }
 
 function submitEdit(item) {
@@ -167,9 +195,15 @@ function submitEdit(item) {
         .post(route('superadmin.infaq.update', item.slug), {
             preserveScroll: true,
             forceFormData: true,
-            onSuccess: () => { editingId.value = null; },
+            onSuccess: () => { clearEditGalleryPreviews(item); editingId.value = null; },
         });
 }
+
+onBeforeUnmount(() => {
+    if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
+    galleryPreviews.value.forEach((preview) => URL.revokeObjectURL(preview));
+    Object.values(editGalleryPreviews.value).flat().forEach((preview) => URL.revokeObjectURL(preview));
+});
 
 // ─── Delete ──────────────────────────────────────────────────────────────────
 const deleteForms = {};
@@ -212,57 +246,67 @@ function formatMYR(val) {
                 {{ $page.props.flash.error }}
             </div>
 
+            <div class="mb-6 flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h2 class="text-lg font-black text-gray-900">Senarai kempen infaq</h2>
+                    <p class="mt-1 text-sm text-gray-600">Kempen terbaru dipaparkan dahulu.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button v-if="isSuperadmin" type="button" @click="seedDemo" :disabled="seedForm.processing" class="inline-flex min-h-11 items-center rounded-xl border border-indigo-200 bg-indigo-50 px-4 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60">Jana demo</button>
+                    <button type="button" @click="showCreateModal = true" class="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" /></svg>
+                        Tambah kempen
+                    </button>
+                </div>
+            </div>
+
             <div class="space-y-8">
 
-                <!-- ── Create / Seed panel ─────────────────────────────────── -->
-                <section class="rounded-3xl border border-gray-100 bg-white p-6 shadow-sm">
-                    <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <Modal :show="showCreateModal" maxWidth="4xl" @close="showCreateModal = false">
+                <section class="rounded-2xl border border-gray-200 bg-white p-5 sm:p-7">
+                    <div class="mb-5 flex items-start justify-between gap-4">
                         <div>
-                            <h2 class="text-lg font-black text-gray-900">Tambah Infaq Baru</h2>
-                            <p class="text-sm text-gray-500 mt-0.5">Cipta kempen derma untuk ahli.</p>
+                            <h2 class="text-xl font-black text-gray-900">Cipta kempen infaq</h2>
+                            <p class="mt-1 text-sm text-gray-600">Isi maklumat kempen, tetapan kutipan dan gambar sebelum disimpan.</p>
                         </div>
-                        <button
-                            v-if="isSuperadmin"
-                            @click="seedDemo"
-                            :disabled="seedForm.processing"
-                            class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60 shrink-0"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
-                            </svg>
-                            Seed Demo Infaq
-                        </button>
+                        <button type="button" @click="showCreateModal = false" aria-label="Tutup borang" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-xl text-gray-500 hover:bg-gray-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700">×</button>
                     </div>
 
-                    <form @submit.prevent="submitCreate" enctype="multipart/form-data" class="space-y-4">
+                    <form @submit.prevent="submitCreate" enctype="multipart/form-data" class="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div class="sm:col-span-2 border-b border-gray-200 pb-2">
+                                <h3 class="text-sm font-bold text-gray-900">Maklumat kempen</h3>
+                            </div>
                             <!-- Title -->
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Tajuk *</label>
-                                <input v-model="createForm.title" type="text" placeholder="cth: Infaq Masjid Al-Iman"
-                                    class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none transition"/>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Nama kempen *</label>
+                                <input v-model="createForm.title" type="text" placeholder="Contoh: Infaq pembinaan surau"
+                                    class="min-h-11 w-full rounded-xl border border-gray-300 px-3 py-2 text-sm focus:border-emerald-700 focus:ring-2 focus:ring-emerald-700/20 outline-none transition"/>
                                 <p v-if="createForm.errors.title" class="mt-1 text-xs text-red-500">{{ createForm.errors.title }}</p>
                             </div>
 
                             <!-- Description -->
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Penerangan</label>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Penerangan kempen</label>
                                 <textarea v-model="createForm.description" rows="2" placeholder="Huraian ringkas infaq ini..."
                                     class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none transition resize-none"></textarea>
                             </div>
 
+                            <div class="sm:col-span-2 border-b border-gray-200 pb-2 pt-1">
+                                <h3 class="text-sm font-bold text-gray-900">Tetapan kutipan</h3>
+                            </div>
                             <!-- External payment URL (DOKU link) -->
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Pautan Bayaran Luar (DOKU)</label>
-                                <input v-model="createForm.external_url" type="url" placeholder="https://... (kosongkan jika guna flow derma dalaman myWAP)"
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Pautan bayaran luar <span class="font-normal text-gray-500">(pilihan)</span></label>
+                                <input v-model="createForm.external_url" type="url" placeholder="https://..."
                                     class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none transition"/>
-                                <p class="mt-1 text-[11px] text-gray-500">Jika diisi, kempen ini akan bawa user terus ke pautan DOKU. Flow derma dalaman, progress bar & senarai penderma tidak digunakan.</p>
+                                <p class="mt-1 text-xs leading-5 text-gray-600">Isi jika penderma perlu dibawa ke halaman bayaran luar. Jika kosong, myWAP gunakan aliran derma dalaman.</p>
                                 <p v-if="createForm.errors.external_url" class="mt-1 text-xs text-red-500">{{ createForm.errors.external_url }}</p>
                             </div>
 
                             <!-- Organisation -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Organisasi</label>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Organisasi</label>
                                 <select v-model="createForm.organization_id"
                                     class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none transition">
                                     <option value="">Global (semua org)</option>
@@ -272,18 +316,18 @@ function formatMYR(val) {
 
                             <!-- Type -->
                             <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Jenis Infaq *</label>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Jenis kempen *</label>
                                 <select v-model="createForm.type"
                                     class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none transition">
-                                    <option value="one_off">One-Off (Derma Bebas)</option>
-                                    <option value="progress">Progress Bar (Ada Sasaran)</option>
+                                    <option value="one_off">Derma bebas</option>
+                                    <option value="progress">Kutipan bersasaran</option>
                                 </select>
                             </div>
 
                             <!-- Allow Recurring -->
                             <div class="flex items-center gap-2 pt-5">
                                 <input type="checkbox" id="create-recurring" v-model="createForm.allow_recurring" class="rounded accent-emerald-600"/>
-                                <label for="create-recurring" class="text-sm text-gray-700">Benarkan donasi recurring (bulanan)</label>
+                                <label for="create-recurring" class="text-sm text-gray-700">Benarkan sumbangan bulanan</label>
                             </div>
 
                             <!-- Target Amount (only for progress) -->
@@ -294,55 +338,60 @@ function formatMYR(val) {
                                 <p v-if="createForm.errors.target_amount" class="mt-1 text-xs text-red-500">{{ createForm.errors.target_amount }}</p>
                             </div>
 
-                            <!-- Display order -->
-                            <div :class="createForm.type === 'progress' ? '' : ''">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Susunan</label>
-                                <input v-model="createForm.display_order" type="number" min="1" max="9999"
-                                    class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none transition"/>
-                            </div>
-
                             <!-- Is active -->
                             <div class="flex items-center gap-2 pt-5">
                                 <input type="checkbox" id="create-active" v-model="createForm.is_active" class="rounded accent-emerald-600"/>
                                 <label for="create-active" class="text-sm text-gray-700">Aktif (papar kepada ahli)</label>
                             </div>
 
+                            <div class="sm:col-span-2 border-b border-gray-200 pb-2 pt-1">
+                                <h3 class="text-sm font-bold text-gray-900">Imej kempen</h3>
+                                <p class="mt-1 text-xs text-gray-600">Imej utama muncul pada kad kempen. Galeri memaparkan gambar tambahan dalam halaman kempen.</p>
+                            </div>
                             <!-- Image upload -->
                             <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Featured image</label>
+                                <label class="block text-sm font-semibold text-gray-700 mb-1">Imej utama <span class="font-normal text-gray-500">(pilihan)</span></label>
                                 <div class="flex items-start gap-4">
                                     <div v-if="imagePreview" class="shrink-0">
                                         <img :src="imagePreview" class="h-20 w-32 rounded-xl object-cover border border-gray-200"/>
                                     </div>
                                     <div class="flex-1">
-                                        <input type="file" accept="image/*" @change="onImageChange"
+                                        <input type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" @change="onImageChange"
                                             class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
                                     </div>
                                 </div>
-                                <p class="mt-1 text-xs text-gray-500">Imej utama yang mewakili kempen.</p>
+                                <p class="mt-1 text-xs text-gray-600">Imej utama muncul pada kad kempen. JPG, PNG, WebP atau SVG; maksimum 2MB.</p>
                                 <p v-if="createForm.errors.infaq_image" class="mt-1 text-xs text-red-500">{{ createForm.errors.infaq_image }}</p>
                                 <p v-if="createUploadError" class="mt-1 text-xs text-red-600">{{ createUploadError }}</p>
                             </div>
-                            <div class="sm:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">Galeri gambar (pilihan)</label>
-                                <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="onGalleryChange"
-                                    class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700" />
-                                <p class="mt-1 text-xs text-gray-500">Pilih sehingga 10 gambar JPG, PNG atau WebP, maksimum 2MB setiap satu.</p>
-                                <div v-if="galleryPreviews.length" class="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
-                                    <img v-for="(preview, index) in galleryPreviews" :key="preview" :src="preview" :alt="`Pratonton galeri ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-gray-200 object-cover" />
+                            <div class="sm:col-span-2 rounded-xl border border-gray-200 p-4">
+                                <div class="flex items-center justify-between gap-3">
+                                    <label class="block text-sm font-semibold text-gray-700">Galeri gambar <span class="font-normal text-gray-500">(pilihan)</span></label>
+                                    <span class="text-xs font-medium text-gray-600">{{ createForm.gallery_images.length }}/10</span>
                                 </div>
-                                <p v-if="createForm.errors.gallery_images || createForm.errors['gallery_images.0']" class="mt-1 text-xs text-red-500">{{ createForm.errors.gallery_images || createForm.errors['gallery_images.0'] }}</p>
+                                <p class="mt-1 text-xs leading-5 text-gray-600">Pilih beberapa gambar serentak atau tambah gambar lagi selepas pilihan pertama. JPG, PNG atau WebP; maksimum 2MB setiap satu.</p>
+                                <input id="create-gallery-images" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="onGalleryChange"
+                                    class="mt-3 block w-full text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:font-semibold file:text-emerald-800" />
+                                <ul v-if="galleryPreviews.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                                    <li v-for="(preview, index) in galleryPreviews" :key="preview" class="relative overflow-hidden rounded-lg border border-gray-200">
+                                        <img :src="preview" :alt="`Pratonton gambar galeri ${index + 1}`" class="aspect-[4/3] w-full object-cover" />
+                                        <button type="button" @click="removeCreateGalleryImage(index)" :aria-label="`Buang gambar galeri ${index + 1}`" class="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700">×</button>
+                                    </li>
+                                </ul>
+                                <p v-if="createUploadError || createForm.errors.gallery_images || createForm.errors['gallery_images.0']" class="mt-2 text-sm text-red-700">{{ createUploadError || createForm.errors.gallery_images || createForm.errors['gallery_images.0'] }}</p>
                             </div>
                         </div>
 
                         <div class="flex justify-end pt-2">
+                            <button type="button" @click="showCreateModal = false" class="min-h-11 rounded-xl border border-gray-300 bg-white px-5 text-sm font-semibold text-gray-700 hover:bg-gray-50">Batal</button>
                             <button type="submit" :disabled="createForm.processing"
-                                class="rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60">
-                                {{ createForm.processing ? 'Menyimpan...' : 'Tambah Infaq' }}
+                                class="min-h-11 rounded-xl bg-emerald-700 px-5 text-sm font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-60">
+                                {{ createForm.processing ? 'Menyimpan kempen…' : 'Simpan kempen' }}
                             </button>
                         </div>
                     </form>
                 </section>
+                </Modal>
 
                 <!-- ── Infaq list ───────────────────────────────────────────── -->
                 <section>
@@ -352,7 +401,7 @@ function formatMYR(val) {
                     </h2>
 
                     <div v-if="!infaqItems.length" class="rounded-2xl border border-gray-100 bg-white px-4 py-10 text-center text-sm text-gray-500">
-                        Tiada infaq lagi. Tambah atau seed demo di atas.
+                        Tiada kempen infaq lagi. Gunakan butang “Tambah kempen” untuk bermula.
                     </div>
 
                     <div class="space-y-4">
@@ -478,13 +527,8 @@ function formatMYR(val) {
                                             <label :for="'edit-recurring-' + item.id" class="text-sm text-gray-700">Benarkan donasi recurring</label>
                                         </div>
                                         <div v-if="getEditForm(item).type === 'progress'">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Sasaran (RM)</label>
+                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Sasaran kutipan (RM)</label>
                                             <input v-model="getEditForm(item).target_amount" type="number" min="1" step="0.01"
-                                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none"/>
-                                        </div>
-                                        <div>
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Susunan</label>
-                                            <input v-model="getEditForm(item).display_order" type="number" min="1"
                                                 class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm focus:border-emerald-400 focus:ring-0 outline-none"/>
                                         </div>
                                         <div class="flex items-center gap-2 pt-4">
@@ -492,23 +536,32 @@ function formatMYR(val) {
                                             <label :for="'edit-active-' + item.id" class="text-sm text-gray-700">Aktif</label>
                                         </div>
                                         <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Ganti featured image (pilihan)</label>
-                                            <input type="file" accept="image/*" @change="(e) => onEditImageChange(e, item)"
+                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Ganti imej utama (pilihan)</label>
+                                            <input type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" @change="(e) => onEditImageChange(e, item)"
                                                 class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
                                         </div>
                                         <div class="sm:col-span-2">
-                                            <label class="block text-xs font-semibold text-gray-600 mb-1">Tambah gambar ke galeri (pilihan)</label>
+                                            <div class="flex items-center justify-between gap-3">
+                                                <label class="block text-xs font-semibold text-gray-600 mb-1">Tambah gambar ke galeri</label>
+                                                <span class="text-xs text-gray-500">{{ (item.gallery_urls?.length ?? 0) + getEditForm(item).gallery_images.length }} gambar</span>
+                                            </div>
                                             <input type="file" accept="image/jpeg,image/png,image/webp" multiple @change="(e) => onEditGalleryChange(e, item)"
                                                 class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
-                                            <p class="mt-1 text-xs text-gray-500">Gambar sedia ada dikekalkan. Gambar baharu akan ditambah ke galeri.</p>
+                                            <p class="mt-1 text-xs text-gray-500">Pilih beberapa gambar serentak, atau buka semula pilihan untuk tambah lagi. JPG, PNG atau WebP, sehingga 10 gambar baharu bagi setiap simpanan; maksimum 2MB setiap satu.</p>
                                             <div v-if="item.gallery_urls?.length" class="mt-2 flex gap-2 overflow-x-auto pb-1">
                                                 <img v-for="(url, index) in item.gallery_urls" :key="url" :src="url" :alt="`Gambar galeri ${index + 1}`" class="h-16 w-20 shrink-0 rounded-lg object-cover" />
+                                            </div>
+                                            <div v-if="editGalleryPreviews[item.id]?.length" class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                                                <div v-for="(preview, index) in editGalleryPreviews[item.id]" :key="preview" class="relative">
+                                                    <img :src="preview" :alt="`Pratonton gambar baharu ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-emerald-200 object-cover" />
+                                                    <button type="button" @click="removeEditGalleryImage(item, index)" :aria-label="`Buang gambar baharu ${index + 1}`" class="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-white text-gray-800 shadow-sm hover:text-red-700">×</button>
+                                                </div>
                                             </div>
                                             <p v-if="getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0']" class="mt-1 text-xs text-red-500">{{ getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0'] }}</p>
                                         </div>
                                     </div>
                                     <div class="flex justify-end gap-2 pt-1">
-                                        <button type="button" @click="cancelEdit"
+                                        <button type="button" @click="cancelEdit(item)"
                                             class="rounded-xl border border-gray-200 px-4 py-2 text-xs font-semibold text-gray-600 transition hover:bg-gray-100">
                                             Batal
                                         </button>
