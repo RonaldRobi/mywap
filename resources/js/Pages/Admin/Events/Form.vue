@@ -41,7 +41,8 @@ const initialStartDate = datePart(existingStart);
 const initialEndDate = datePart(existingEnd) || initialStartDate;
 const uploadError = ref('');
 const featuredPreview = ref(props.event?.featured_image_url ?? '');
-const galleryPreviews = ref((props.event?.poster_urls ?? []).slice(1));
+const galleryPreviews = ref((props.event?.poster_urls ?? []).slice(1).map((url, index) => ({ url, id: props.event?.poster_ids?.[index] ?? null, file: null })));
+const removedPosterIds = ref([]);
 
 const form = useForm({
     title: props.event?.title ?? '',
@@ -131,12 +132,21 @@ function handleGalleryChange(event) {
     uploadError.value = '';
     if (files.some((file) => !validateImage(file))) {
         event.target.value = '';
-        form.gallery_images = [];
-        galleryPreviews.value = (props.event?.poster_urls ?? []).slice(1);
         return;
     }
-    form.gallery_images = files;
-    galleryPreviews.value = files.map((file) => URL.createObjectURL(file));
+    form.gallery_images = [...form.gallery_images, ...files];
+    galleryPreviews.value = [...galleryPreviews.value, ...files.map((file) => ({ url: URL.createObjectURL(file), id: null, file }))];
+    event.target.value = '';
+}
+
+function removeGalleryImage(index) {
+    const image = galleryPreviews.value[index];
+    if (image.id) removedPosterIds.value.push(image.id);
+    else {
+        URL.revokeObjectURL(image.url);
+        form.gallery_images = form.gallery_images.filter((file) => file !== image.file);
+    }
+    galleryPreviews.value.splice(index, 1);
 }
 
 function submit() {
@@ -144,7 +154,7 @@ function submit() {
 
     // Backend jangkakan `organizations` (pivot organisasi terlibat).
     form.transform((data) => {
-        const payload = { ...data, organizations: data.organization_ids || [] };
+        const payload = { ...data, organizations: data.organization_ids || [], remove_poster_ids: removedPosterIds.value };
         delete payload.organization_ids;
         // Jangan hantar featured_image kosong (elak ralat "failed to upload").
         payload.start_time = `${data.start_date}T${data.start_clock}`;
@@ -446,8 +456,9 @@ function submit() {
                             <input type="file" multiple accept="image/jpg,image/jpeg,image/png,image/webp" class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm" @change="handleGalleryChange" />
                             <p class="text-xs text-gray-400">Boleh pilih beberapa poster. Ia tidak mengubah featured image.</p>
                             <div v-if="galleryPreviews.length" class="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                                <div v-for="(preview, index) in galleryPreviews" :key="preview" class="aspect-[4/5] overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
-                                    <img :src="preview" :alt="`Pratonton gallery ${index + 1}`" class="h-full w-full object-cover" />
+                                <div v-for="(preview, index) in galleryPreviews" :key="preview.url" class="relative aspect-[4/5] overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
+                                    <img :src="preview.url" :alt="`Pratonton galeri ${index + 1}`" class="h-full w-full object-cover" />
+                                    <button type="button" @click="removeGalleryImage(index)" :aria-label="`Buang gambar galeri ${index + 1}`" class="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700">×</button>
                                 </div>
                             </div>
                         </div>

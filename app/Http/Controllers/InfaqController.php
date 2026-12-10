@@ -52,6 +52,7 @@ class InfaqController extends Controller
                 'is_external' => $infaq->is_external,
                 'image_path' => $infaq->image_path,
                 'gallery_urls' => $infaq->images->map(fn ($image) => asset('storage/'.$image->path))->all(),
+                'gallery_image_ids' => $infaq->images->pluck('id')->all(),
                 'type' => $infaq->type,
                 'allow_recurring' => $infaq->allow_recurring,
                 'target_amount' => $infaq->target_amount,
@@ -153,6 +154,8 @@ class InfaqController extends Controller
             'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_gallery_image_ids' => ['nullable', 'array'],
+            'remove_gallery_image_ids.*' => ['integer', 'distinct'],
         ]);
 
         $isExternal = filled($data['external_url'] ?? null);
@@ -190,6 +193,13 @@ class InfaqController extends Controller
             'is_active' => (bool) ($data['is_active'] ?? false),
         ]);
 
+        if ($request->filled('remove_gallery_image_ids')) {
+            $images = $infaq->images()->whereIn('id', $request->input('remove_gallery_image_ids'))->get();
+            foreach ($images as $image) {
+                Storage::disk('public')->delete($image->path);
+                $image->delete();
+            }
+        }
         $this->storeGalleryImages($infaq, $request->file('gallery_images', []));
 
         return back()->with('success', 'Infaq berjaya dikemas kini.');

@@ -132,6 +132,7 @@ const editingId    = ref(null);
 const editForms    = {};
 const editImagePreviews = ref({});
 const editGalleryPreviews = ref({});
+const editRemovedGalleryIds = ref({});
 
 function getEditForm(item) {
     if (!editForms[item.id]) {
@@ -153,6 +154,7 @@ function getEditForm(item) {
 
 function startEdit(item) {
     getEditForm(item).clearErrors();
+    editRemovedGalleryIds.value[item.id] = [];
     editingId.value = item.id;
 }
 
@@ -165,6 +167,7 @@ function clearEditGalleryPreviews(item) {
 
 function cancelEdit(item) {
     clearEditGalleryPreviews(item);
+    delete editRemovedGalleryIds.value[item.id];
     getEditForm(item).reset();
     getEditForm(item).clearErrors();
     editingId.value = null;
@@ -212,11 +215,11 @@ function removeEditGalleryImage(item, index) {
 
 function submitEdit(item) {
     getEditForm(item)
-        .transform((data) => ({ ...data, _method: 'put' }))
+        .transform((data) => ({ ...data, _method: 'put', remove_gallery_image_ids: editRemovedGalleryIds.value[item.id] ?? [] }))
         .post(route('superadmin.infaq.update', item.slug), {
             preserveScroll: true,
             forceFormData: true,
-            onSuccess: () => { clearEditGalleryPreviews(item); editingId.value = null; },
+            onSuccess: () => { clearEditGalleryPreviews(item); delete editRemovedGalleryIds.value[item.id]; editingId.value = null; },
         });
 }
 
@@ -590,7 +593,7 @@ function formatMYR(val) {
                                         <div class="sm:col-span-2">
                                             <div class="flex items-center justify-between gap-3">
                                                 <label :for="`edit-infaq-gallery-${item.id}`" class="block text-sm font-semibold text-gray-700 mb-1">Galeri <span class="font-normal text-gray-500">(pilihan)</span></label>
-                                                <span class="text-xs font-medium text-gray-600">{{ (item.gallery_urls?.length ?? 0) + getEditForm(item).gallery_images.length }} gambar</span>
+                                                <span class="text-xs font-medium text-gray-600">{{ (item.gallery_image_ids?.length ?? 0) - (editRemovedGalleryIds[item.id]?.length ?? 0) + getEditForm(item).gallery_images.length }} gambar</span>
                                             </div>
                                             <div class="mt-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 p-4">
                                                 <p class="text-sm font-semibold text-gray-800">Tambah gambar galeri</p>
@@ -599,7 +602,10 @@ function formatMYR(val) {
                                                     class="mt-3 block w-full text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white file:px-3 file:font-semibold file:text-emerald-800 file:ring-1 file:ring-emerald-700/30"/>
                                             </div>
                                             <div v-if="item.gallery_urls?.length || editGalleryPreviews[item.id]?.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                                <img v-for="(url, index) in item.gallery_urls" :key="url" :src="url" :alt="`Gambar galeri sedia ada ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-gray-200 object-cover" />
+                                                <div v-for="(url, index) in item.gallery_urls" :key="url" v-show="!(editRemovedGalleryIds[item.id] ?? []).includes(item.gallery_image_ids?.[index])" class="relative">
+                                                    <img :src="url" :alt="`Gambar galeri sedia ada ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-gray-200 object-cover" />
+                                                    <button type="button" @click="(editRemovedGalleryIds[item.id] ??= []).push(item.gallery_image_ids[index])" :aria-label="`Buang gambar galeri sedia ada ${index + 1}`" class="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700">×</button>
+                                                </div>
                                                 <div v-for="(preview, index) in editGalleryPreviews[item.id] ?? []" :key="preview" class="relative">
                                                     <img :src="preview" :alt="`Pratonton gambar galeri baharu ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-emerald-200 object-cover" />
                                                     <button type="button" @click="removeEditGalleryImage(item, index)" :aria-label="`Buang gambar galeri baharu ${index + 1}`" class="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">×</button>

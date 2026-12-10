@@ -397,12 +397,21 @@ class EventController extends Controller
             'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'gallery_images' => ['nullable', 'array'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_poster_ids' => ['nullable', 'array'],
+            'remove_poster_ids.*' => ['integer', 'distinct'],
             'organizations' => ['nullable', 'array'],
             'organizations.*' => ['integer', 'exists:organizations,id'],
         ]);
 
         // Replace image only if a new one is uploaded
         $galleryFiles = array_values(array_filter((array) $request->file('gallery_images', [])));
+        if ($request->filled('remove_poster_ids')) {
+            $posters = $event->posters()->whereIn('id', $request->input('remove_poster_ids'))->get();
+            foreach ($posters as $poster) {
+                Storage::disk('public')->delete($poster->path);
+                $poster->delete();
+            }
+        }
         if ($request->hasFile('featured_image')) {
             // Delete old image
             if ($event->featured_image_path) {
@@ -788,6 +797,7 @@ class EventController extends Controller
                      ->merge($event->posters->map(fn ($poster) => asset('storage/'.$poster->path)))
                      ->unique()
                      ->values(),
+                 'poster_ids' => $event->posters->pluck('id')->all(),
             ] : null,
             'organizations' => $isSuperadmin
                 ? Organization::orderBy('min_age')->get(['id', 'name'])
