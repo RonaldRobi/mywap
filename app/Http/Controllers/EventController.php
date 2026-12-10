@@ -467,6 +467,8 @@ class EventController extends Controller
             'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'gallery_images' => ['nullable', 'array'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_poster_ids' => ['nullable', 'array'],
+            'remove_poster_ids.*' => ['integer', 'distinct'],
             'organizations' => ['nullable', 'array'],
             'organizations.*' => ['integer', 'exists:organizations,id'],
         ]);
@@ -840,6 +842,8 @@ class EventController extends Controller
             'featured_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'gallery_images' => ['nullable', 'array'],
             'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_poster_ids' => ['nullable', 'array'],
+            'remove_poster_ids.*' => ['integer', 'distinct'],
             'organizations' => ['nullable', 'array'],
             'organizations.*' => ['integer', 'exists:organizations,id'],
         ]);
@@ -880,6 +884,16 @@ class EventController extends Controller
         }
 
         $event = $event ? tap($event)->update($fields) : Event::create($fields);
+
+        // The admin edit route uses persistEvent(), so remove posters here as
+        // well as in the legacy update endpoint. Restrict IDs to this event.
+        if ($request->filled('remove_poster_ids')) {
+            $posters = $event->posters()->whereIn('id', $request->input('remove_poster_ids'))->get();
+            foreach ($posters as $poster) {
+                Storage::disk('public')->delete($poster->path);
+                $poster->delete();
+            }
+        }
 
         $this->syncOrganizations($event, $request, $isSuperadmin);
         $this->storeAdditionalPosters($event, $galleryFiles);
