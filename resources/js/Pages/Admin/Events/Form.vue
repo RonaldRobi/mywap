@@ -458,7 +458,7 @@ function submit() {
                             <div v-if="galleryPreviews.length" class="grid grid-cols-3 gap-2 sm:grid-cols-4">
                                 <div v-for="(preview, index) in galleryPreviews" :key="preview.url" class="relative aspect-[4/5] overflow-hidden rounded-lg border border-gray-100 bg-gray-50">
                                     <img :src="preview.url" :alt="`Pratonton galeri ${index + 1}`" class="h-full w-full object-cover" />
-                                    <button type="button" @click="removeGalleryImage(index)" :aria-label="`Buang gambar galeri ${index + 1}`" class="absolute right-1 top-1 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700">×</button>
+                                    <button type="button" @click="removeGalleryImage(index)" :aria-label="`Buang gambar galeri ${index + 1}`" class="absolute inset-x-1 bottom-1 flex min-h-10 items-center justify-center gap-1 rounded-lg bg-white/95 px-2 text-xs font-semibold text-red-700 shadow-sm hover:bg-red-50"><span aria-hidden="true">×</span> Buang gambar</button>
                                 </div>
                             </div>
                         </div>

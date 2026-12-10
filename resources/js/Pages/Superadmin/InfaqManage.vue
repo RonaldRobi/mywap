@@ -213,6 +213,13 @@ function removeEditGalleryImage(item, index) {
     editGalleryPreviews.value[item.id].splice(index, 1);
 }
 
+function removeSavedGalleryImage(item, index) {
+    const imageId = item.gallery_image_ids?.[index];
+    if (!imageId) return;
+    const removed = editRemovedGalleryIds.value[item.id] ?? [];
+    if (!removed.includes(imageId)) editRemovedGalleryIds.value[item.id] = [...removed, imageId];
+}
+
 function submitEdit(item) {
     getEditForm(item)
         .transform((data) => ({ ...data, _method: 'put', remove_gallery_image_ids: editRemovedGalleryIds.value[item.id] ?? [] }))
@@ -602,13 +609,15 @@ function formatMYR(val) {
                                                     class="mt-3 block w-full text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white file:px-3 file:font-semibold file:text-emerald-800 file:ring-1 file:ring-emerald-700/30"/>
                                             </div>
                                             <div v-if="item.gallery_urls?.length || editGalleryPreviews[item.id]?.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                                                <div v-for="(url, index) in item.gallery_urls" :key="url" v-show="!(editRemovedGalleryIds[item.id] ?? []).includes(item.gallery_image_ids?.[index])" class="relative">
+                                                <template v-for="(url, index) in item.gallery_urls" :key="url">
+                                                <div v-if="!(editRemovedGalleryIds[item.id] ?? []).includes(item.gallery_image_ids?.[index])" class="relative overflow-hidden rounded-lg border border-gray-200">
                                                     <img :src="url" :alt="`Gambar galeri sedia ada ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-gray-200 object-cover" />
-                                                    <button type="button" @click="(editRemovedGalleryIds[item.id] ??= []).push(item.gallery_image_ids[index])" :aria-label="`Buang gambar galeri sedia ada ${index + 1}`" class="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700">×</button>
+                                                    <button type="button" @click="removeSavedGalleryImage(item, index)" :aria-label="`Buang gambar galeri sedia ada ${index + 1}`" class="flex min-h-10 w-full items-center justify-center gap-1 bg-white px-2 text-xs font-semibold text-red-700 hover:bg-red-50"><span aria-hidden="true">×</span> Buang gambar</button>
                                                 </div>
+                                                </template>
                                                 <div v-for="(preview, index) in editGalleryPreviews[item.id] ?? []" :key="preview" class="relative">
                                                     <img :src="preview" :alt="`Pratonton gambar galeri baharu ${index + 1}`" class="aspect-[4/3] w-full rounded-lg border border-emerald-200 object-cover" />
-                                                    <button type="button" @click="removeEditGalleryImage(item, index)" :aria-label="`Buang gambar galeri baharu ${index + 1}`" class="absolute right-1.5 top-1.5 inline-flex h-9 w-9 items-center justify-center rounded-full bg-white text-lg text-gray-800 shadow-sm hover:bg-red-50 hover:text-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">×</button>
+                                                    <button type="button" @click="removeEditGalleryImage(item, index)" :aria-label="`Buang gambar galeri baharu ${index + 1}`" class="mt-1 flex min-h-10 w-full items-center justify-center gap-1 rounded-lg bg-red-50 px-2 text-xs font-semibold text-red-700 hover:bg-red-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700"><span aria-hidden="true">×</span> Buang gambar</button>
                                                 </div>
                                             </div>
                                             <p v-if="getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0']" class="mt-1 text-xs text-red-500">{{ getEditForm(item).errors.gallery_images || getEditForm(item).errors['gallery_images.0'] }}</p>
