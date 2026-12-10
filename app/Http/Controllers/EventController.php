@@ -795,7 +795,6 @@ class EventController extends Controller
                  'featured_image_url' => $event->featured_image_url,
                  'poster_urls' => collect([$event->featured_image_url])
                      ->merge($event->posters->map(fn ($poster) => asset('storage/'.$poster->path)))
-                     ->unique()
                      ->values(),
                  'poster_ids' => $event->posters->pluck('id')->all(),
             ] : null,
