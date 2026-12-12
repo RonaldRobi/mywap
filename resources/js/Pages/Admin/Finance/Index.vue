@@ -95,6 +95,7 @@ function formatAmount(v) { return v ? 'RM ' + Number(v).toFixed(2) : '—'; }
 
 const sourceColors = {
     'Yuran Keahlian': 'bg-indigo-50 text-indigo-700 border-indigo-100',
+    'Yuran Program': 'bg-cyan-50 text-cyan-700 border-cyan-100',
     'E-Commerce': 'bg-green-50 text-green-700 border-green-100',
     'Infaq': 'bg-amber-50 text-amber-700 border-amber-100',
     'Kempen': 'bg-blue-50 text-blue-700 border-blue-100',

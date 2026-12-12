@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\InfaqDonation;
 use App\Models\Organization;
 use App\Models\Payment;
+use App\Models\Registration;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -33,15 +34,20 @@ class AdminFinanceController extends Controller
         $filterOrgId = $this->resolveOrgId($isSuperadmin, $orgId, $request);
 
         $paymentQuery = $this->paymentQuery($year, $filterOrgId);
+        $programPaymentQuery = $this->programPaymentQuery($year, $filterOrgId);
         $infaqQuery = $this->infaqQuery($year, $filterOrgId);
 
         // By Source
         $feeTotal = (float) (clone $paymentQuery)->sum('amount');
+        $programTotal = (float) (clone $programPaymentQuery)->sum('amount');
         $infaqTotal = (float) (clone $infaqQuery)->sum('amount');
 
         $bySource = collect();
         if ($feeTotal > 0) {
             $bySource->push(['type' => 'Yuran Keahlian', 'total' => $feeTotal]);
+        }
+        if ($programTotal > 0) {
+            $bySource->push(['type' => 'Yuran Program', 'total' => $programTotal]);
         }
         if ($infaqTotal > 0) {
             $bySource->push(['type' => 'Infaq', 'total' => $infaqTotal]);
@@ -59,13 +65,18 @@ class AdminFinanceController extends Controller
             ->groupBy('month')
             ->pluck('total', 'month');
 
+        $programMonthly = (clone $programPaymentQuery)
+            ->selectRaw("{$monthExpr} as month, SUM(amount) as total")
+            ->groupBy('month')
+            ->pluck('total', 'month');
+
         $infaqMonthly = (clone $infaqQuery)
             ->selectRaw("{$monthExpr} as month, SUM(amount) as total")
             ->groupBy('month')
             ->pluck('total', 'month');
 
         $monthly = collect(range(1, 12))->mapWithKeys(fn ($m) => [
-            $m => (float) ($feeMonthly[$m] ?? 0) + (float) ($infaqMonthly[$m] ?? 0),
+            $m => (float) ($feeMonthly[$m] ?? 0) + (float) ($programMonthly[$m] ?? 0) + (float) ($infaqMonthly[$m] ?? 0),
         ]);
 
         $chart = $monthly->map(fn ($total, $m) => [
@@ -75,25 +86,30 @@ class AdminFinanceController extends Controller
 
         // Merged transactions — paginate in SQL via UNION (bukan in-memory merge).
         $paymentSelect = (clone $paymentQuery)->selectRaw("'fee' as source, id, created_at, user_id, amount, reference");
+        $programPaymentSelect = (clone $programPaymentQuery)->selectRaw("'program' as source, id, created_at, user_id, amount, reference");
         $infaqSelect = (clone $infaqQuery)->selectRaw("'infaq' as source, id, created_at, user_id, amount, reference");
 
-        $paginated = $paymentSelect->union($infaqSelect)
+        $paginated = $paymentSelect->union($programPaymentSelect)->union($infaqSelect)
             ->orderByDesc('created_at')
             ->paginate(25, ['*'], 'page', $request->input('page', 1))
             ->withQueryString();
 
         $rows = $paginated->getCollection();
         $feeIds = $rows->where('source', 'fee')->pluck('id');
+        $programIds = $rows->where('source', 'program')->pluck('id');
         $infaqIds = $rows->where('source', 'infaq')->pluck('id');
 
         $feeModels = $feeIds->isNotEmpty()
             ? Payment::whereIn('id', $feeIds)->with('user:id,name,member_no')->get()->keyBy('id')
             : collect();
+        $programModels = $programIds->isNotEmpty()
+            ? Payment::whereIn('id', $programIds)->with('user:id,name,member_no', 'payable.event:id,title')->get()->keyBy('id')
+            : collect();
         $infaqModels = $infaqIds->isNotEmpty()
             ? InfaqDonation::whereIn('id', $infaqIds)->with('user:id,name,member_no', 'infaq:id,title')->get()->keyBy('id')
             : collect();
 
-        $transactions = $rows->map(function ($row) use ($feeModels, $infaqModels) {
+        $transactions = $rows->map(function ($row) use ($feeModels, $programModels, $infaqModels) {
             $createdAt = Carbon::parse($row->created_at);
 
             if ($row->source === 'fee') {
@@ -108,6 +124,22 @@ class AdminFinanceController extends Controller
                     'type' => 'Yuran Keahlian',
                     'amount' => (float) $row->amount,
                     'reference' => $row->reference,
+                ];
+            }
+
+            if ($row->source === 'program') {
+                $p = $programModels->get($row->id);
+
+                return [
+                    'id' => 'g-'.$row->id,
+                    'user_id' => $row->user_id,
+                    'created_at' => $createdAt->toISOString(),
+                    'member_name' => $p?->user?->name ?? '—',
+                    'member_no' => $p?->user?->member_no ?? '—',
+                    'type' => 'Yuran Program',
+                    'amount' => (float) $row->amount,
+                    'reference' => $row->reference,
+                    'description' => $p?->payable?->event?->title ?? $p?->description,
                 ];
             }
 
@@ -127,7 +159,7 @@ class AdminFinanceController extends Controller
 
         $paginated->setCollection($transactions);
 
-        $totalRevenue = $feeTotal + $infaqTotal;
+        $totalRevenue = $feeTotal + $programTotal + $infaqTotal;
 
         $organizations = $isSuperadmin ? Organization::select('id', 'name', 'slug')->get() : [];
         $years = range(now()->year - 5, now()->year + 1);
@@ -267,6 +299,7 @@ class AdminFinanceController extends Controller
         }
 
         $feeRows = Payment::where('user_id', $targetUser->id)
+            ->where('payable_type', 'membership_fee')
             ->where('status', 'successful')
             ->latest('created_at')
             ->get()
@@ -276,6 +309,20 @@ class AdminFinanceController extends Controller
                 'amount' => (float) $p->amount,
                 'reference' => $p->reference ?? '—',
                 'description' => $p->description,
+            ]);
+
+        $programRows = Payment::where('user_id', $targetUser->id)
+            ->where('payable_type', Registration::class)
+            ->where('status', 'successful')
+            ->with('payable.event:id,title')
+            ->latest('created_at')
+            ->get()
+            ->map(fn (Payment $p) => [
+                'created_at' => $p->created_at?->toISOString(),
+                'type' => 'Yuran Program',
+                'amount' => (float) $p->amount,
+                'reference' => $p->reference ?? '—',
+                'description' => $p->payable?->event?->title ?? $p->description,
             ]);
 
         $infaqRows = InfaqDonation::where('user_id', $targetUser->id)
@@ -291,7 +338,7 @@ class AdminFinanceController extends Controller
                 'description' => $d->infaq?->title ?? 'Sumbangan',
             ]);
 
-        $history = $feeRows->concat($infaqRows)->sortByDesc('created_at')->values();
+        $history = $feeRows->concat($programRows)->concat($infaqRows)->sortByDesc('created_at')->values();
 
         return response()->json([
             'data' => [
@@ -314,9 +361,28 @@ class AdminFinanceController extends Controller
 
     private function paymentQuery(int $year, ?int $orgId)
     {
-        $query = Payment::query()->where('status', 'successful')->whereYear('created_at', $year);
+        $query = Payment::query()->where('payable_type', 'membership_fee')->where('status', 'successful')->whereYear('created_at', $year);
         if ($orgId) {
-            $query->whereHas('user', fn ($q) => $q->withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)->where('current_organization_id', $orgId));
+            $query->where(function ($q) use ($orgId) {
+                $q->where('organization_id', $orgId)
+                    ->orWhereHas('user', fn ($u) => $u->withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)->where('current_organization_id', $orgId));
+            });
+        }
+
+        return $query;
+    }
+
+    private function programPaymentQuery(int $year, ?int $orgId)
+    {
+        $query = Payment::query()->where('payable_type', Registration::class)->where('status', 'successful')->whereYear('created_at', $year);
+        if ($orgId) {
+            $query->where(function ($q) use ($orgId) {
+                $q->where('organization_id', $orgId)
+                    ->orWhereIn('payable_id', Registration::query()
+                        ->whereHas('event', fn ($e) => $e->where('organization_id', $orgId))
+                        ->select('id'))
+                    ->orWhereHas('user', fn ($u) => $u->withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)->where('current_organization_id', $orgId));
+            });
         }
 
         return $query;
@@ -344,6 +410,17 @@ class AdminFinanceController extends Controller
                 'reference' => $p->reference ?? '—',
             ]);
 
+        $programRows = $this->programPaymentQuery($year, $orgId)->with('user:id,name,member_no', 'payable.event:id,title')->latest('created_at')->get()
+            ->map(fn (Payment $p) => [
+                'created_at' => $p->created_at?->toISOString() ?? '',
+                'member_name' => $p->user?->name ?? '—',
+                'member_no' => $p->user?->member_no ?? '—',
+                'type' => 'Yuran Program',
+                'amount' => (float) $p->amount,
+                'reference' => $p->reference ?? '—',
+                'description' => $p->payable?->event?->title ?? $p->description,
+            ]);
+
         $infaqRows = $this->infaqQuery($year, $orgId)->with('user:id,name,member_no')->latest('created_at')->get()
             ->map(fn (InfaqDonation $d) => [
                 'created_at' => $d->created_at?->toISOString() ?? '',
@@ -354,6 +431,6 @@ class AdminFinanceController extends Controller
                 'reference' => $d->reference ?? '—',
             ]);
 
-        return $feeRows->concat($infaqRows)->sortByDesc('created_at')->values();
+        return $feeRows->concat($programRows)->concat($infaqRows)->sortByDesc('created_at')->values();
     }
 }
