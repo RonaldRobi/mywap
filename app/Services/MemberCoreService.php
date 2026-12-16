@@ -49,6 +49,7 @@ class MemberCoreService
             'position' => $user->position,
             'position_badge' => $user->positionBadgePayload(),
             'member_no' => $user->member_no,
+            'membership_letter_enabled' => (bool) $user->organization?->membership_letter_enabled,
             'organization' => [
                 'name' => $user->organization?->name,
                 'slug' => $user->organization?->slug,
@@ -58,7 +59,7 @@ class MemberCoreService
             'member_since' => optional($user->created_at)->format('d/m/Y'),
             'system_logo_path' => $this->normalizeStorageUrl($setting?->system_logo_path),
             'card_front_path' => $this->normalizeStorageUrl($user->organization?->card_front_path ?? $setting?->member_card_front_path),
-            'card_back_path' => $this->normalizeStorageUrl($setting?->member_card_back_path),
+            'card_back_path' => $this->normalizeStorageUrl($user->organization?->card_back_path ?? $setting?->member_card_back_path),
         ];
 
         if ($includeQrValue) {

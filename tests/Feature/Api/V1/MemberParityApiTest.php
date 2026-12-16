@@ -92,12 +92,21 @@ class MemberParityApiTest extends TestCase
 
     public function test_member_card_letter_returns_signed_url(): void
     {
+        $this->org->update(['membership_letter_enabled' => true]);
         Sanctum::actingAs($this->member);
 
         $this->getJson('/api/v1/member/card/letter')
             ->assertOk()
             ->assertJsonStructure(['data' => ['url']])
             ->assertJsonPath('data.url', fn (string $url) => str_contains($url, '/kad/surat/'));
+    }
+
+    public function test_member_card_letter_is_unavailable_when_disabled(): void
+    {
+        $this->org->update(['membership_letter_enabled' => false]);
+        Sanctum::actingAs($this->member);
+
+        $this->getJson('/api/v1/member/card/letter')->assertNotFound();
     }
 
     public function test_change_password_rejects_wrong_current_and_updates_correct(): void

@@ -26,6 +26,7 @@ class MemberCardController extends Controller
         $user = $request->user();
 
         abort_if($user->isAdminPanelUser(), 403, 'Akaun pentadbir tiada surat ahli.');
+        abort_unless($letters->isEnabled($user), 404);
 
         return $letters->pdf($user)->download($letters->filename($user));
     }
@@ -37,6 +38,7 @@ class MemberCardController extends Controller
     public function letterPdfSigned(User $user, MembershipLetterService $letters): \Symfony\Component\HttpFoundation\Response
     {
         abort_if($user->isAdminPanelUser(), 404);
+        abort_unless($letters->isEnabled($user), 404);
 
         return $letters->pdf($user)->download($letters->filename($user));
     }

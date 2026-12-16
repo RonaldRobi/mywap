@@ -1,7 +1,8 @@
 <script setup>
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Head, useForm } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
+import MemberCardFlip from '@/Components/MemberCard/MemberCardFlip.vue';
 
 const props = defineProps({
     organizations: {
@@ -26,15 +27,21 @@ const props = defineProps({
     },
 });
 
-// ─── Kad Keahlian (depan per organisasi + lalai, belakang satu untuk semua) ─
+// ─── Kad Keahlian (depan & belakang per organisasi + lalai) ─
 const cardFrontForms = Object.fromEntries(
     props.organizations.map((organization) => [
         organization.id,
         useForm({ card_front: null }),
     ])
 );
-const cardBackForm = useForm({ card_back: null });
+const cardBackForms = Object.fromEntries(
+    props.organizations.map((organization) => [
+        organization.id,
+        useForm({ card_back: null }),
+    ])
+);
 const cardFrontDefaultForm = useForm({ card_front: null });
+const cardBackDefaultForm = useForm({ card_back: null });
 
 function updateCardFront(organization) {
     cardFrontForms[organization.id].post(route('superadmin.organizations.card-front.update', organization.id), {
@@ -49,17 +56,17 @@ function removeCardFront(organization) {
     useForm({}).delete(route('superadmin.organizations.card-front.destroy', organization.id), { preserveScroll: true });
 }
 
-function updateCardBack() {
-    cardBackForm.post(route('superadmin.organizations.card-back.update'), {
+function updateCardBack(organization) {
+    cardBackForms[organization.id].post(route('superadmin.organizations.card-back.update', organization.id), {
         preserveScroll: true,
         forceFormData: true,
-        onSuccess: () => cardBackForm.reset('card_back'),
+        onSuccess: () => cardBackForms[organization.id].reset('card_back'),
     });
 }
 
-function removeCardBack() {
-    if (!confirm('Buang design belakang kad?')) return;
-    useForm({}).delete(route('superadmin.organizations.card-back.destroy'), { preserveScroll: true });
+function removeCardBack(organization) {
+    if (!confirm(`Buang design belakang kad ${organization.name}?`)) return;
+    useForm({}).delete(route('superadmin.organizations.card-back.destroy', organization.id), { preserveScroll: true });
 }
 
 function updateCardFrontDefault() {
@@ -73,6 +80,112 @@ function updateCardFrontDefault() {
 function removeCardFrontDefault() {
     if (!confirm('Buang design depan kad lalai?')) return;
     useForm({}).delete(route('superadmin.organizations.card-front-default.destroy'), { preserveScroll: true });
+}
+
+function updateCardBackDefault() {
+    cardBackDefaultForm.post(route('superadmin.organizations.card-back-default.update'), {
+        preserveScroll: true,
+        forceFormData: true,
+        onSuccess: () => cardBackDefaultForm.reset('card_back'),
+    });
+}
+
+function removeCardBackDefault() {
+    if (!confirm('Buang design belakang kad lalai?')) return;
+    useForm({}).delete(route('superadmin.organizations.card-back-default.destroy'), { preserveScroll: true });
+}
+
+// ─── Preview kad keahlian (contoh dengan data ahli dummy) ─
+const previewOrg = ref(null);
+
+const previewCard = computed(() => {
+    const organization = previewOrg.value;
+    if (!organization) return null;
+
+    return {
+        id: 0,
+        name: 'Ahmad Faiz bin Abdullah',
+        member_no: `${(organization.slug || 'ORG').toUpperCase()}-0001`,
+        photo_url: null,
+        position_badge: { name: 'Ahli Biasa', color: organization.color_theme || '#147a3d' },
+        organization: { name: organization.name, slug: organization.slug, logo_path: organization.logo_path },
+        card_front_path: organization.card_front_path || props.memberCardFrontPath || null,
+        card_back_path: organization.card_back_path || props.memberCardBackPath || null,
+    };
+});
+
+const previewQrSvg = computed(() => buildSampleQrSvg(previewOrg.value?.slug));
+
+function openPreview(organization) {
+    previewOrg.value = organization;
+}
+
+function closePreview() {
+    previewOrg.value = null;
+}
+
+function onPreviewKeydown(e) {
+    if (e.key === 'Escape') closePreview();
+}
+
+watch(previewOrg, (open) => {
+    if (open) {
+        window.addEventListener('keydown', onPreviewKeydown);
+    } else {
+        window.removeEventListener('keydown', onPreviewKeydown);
+    }
+});
+
+function buildSampleQrSvg(seed = 'mywap') {
+    const n = 21;
+    const cell = 4;
+    let h = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+        h = (h ^ seed.charCodeAt(i)) >>> 0;
+        h = (h * 16777619) >>> 0;
+    }
+    const rand = () => {
+        h = (h * 1103515245 + 12345) & 0x7fffffff;
+        return h / 0x7fffffff;
+    };
+
+    const grid = Array.from({ length: n }, () => Array(n).fill(false));
+
+    function finder(r, c) {
+        for (let i = 0; i < 7; i++) {
+            for (let j = 0; j < 7; j++) {
+                const edge = i === 0 || i === 6 || j === 0 || j === 6;
+                const core = i >= 2 && i <= 4 && j >= 2 && j <= 4;
+                grid[r + i][c + j] = edge || core;
+            }
+        }
+    }
+    finder(0, 0);
+    finder(0, n - 7);
+    finder(n - 7, 0);
+
+    for (let i = 8; i < n - 8; i++) {
+        grid[i][6] = i % 2 === 0;
+        grid[6][i] = i % 2 === 0;
+    }
+
+    for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+            if (r === 6 || c === 6) continue;
+            if ((r < 9 && c < 9) || (r < 9 && c >= n - 8) || (r >= n - 8 && c < 9)) continue;
+            grid[r][c] = rand() > 0.5;
+        }
+    }
+
+    const size = n * cell;
+    const rects = [];
+    for (let r = 0; r < n; r++) {
+        for (let c = 0; c < n; c++) {
+            if (grid[r][c]) rects.push(`<rect x="${c * cell}" y="${r * cell}" width="${cell}" height="${cell}"/>`);
+        }
+    }
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#ffffff"/><g fill="#000000">${rects.join('')}</g></svg>`;
 }
 
 const editForms = Object.fromEntries(
@@ -285,32 +398,32 @@ function updateOrganizationLogo(organization) {
                 </div>
             </section>
 
-            <!-- Design belakang kad keahlian (sama untuk semua organisasi) -->
+            <!-- Design belakang kad keahlian lalai (untuk organisasi tanpa design sendiri) -->
             <section v-if="capabilities.member_card" class="rounded-3xl border border-gray-100 bg-white p-5 shadow-sm">
                 <div class="flex flex-col gap-5 md:flex-row md:items-center">
                     <div class="w-28 shrink-0 overflow-hidden rounded-xl border border-gray-200 bg-gray-50" style="aspect-ratio: 638 / 1004;">
-                        <img v-if="memberCardBackPath" :src="memberCardBackPath" alt="Belakang kad" class="h-full w-full object-cover">
+                        <img v-if="memberCardBackPath" :src="memberCardBackPath" alt="Belakang kad (lalai)" class="h-full w-full object-cover">
                         <div v-else class="flex h-full items-center justify-center p-2 text-center text-[10px] font-semibold text-gray-400">Tiada design</div>
                     </div>
-                    <form class="flex-1 space-y-2" @submit.prevent="updateCardBack">
-                        <p class="text-sm font-black text-gray-800">Kad Keahlian — Belakang</p>
+                    <form class="flex-1 space-y-2" @submit.prevent="updateCardBackDefault">
+                        <p class="text-sm font-black text-gray-800">Kad Keahlian: Belakang (Lalai)</p>
                         <p class="text-[11px] text-gray-500">
-                            Satu design untuk semua organisasi (static, tiada data ahli).
+                            Satu design untuk organisasi yang tiada design belakang sendiri (static, tiada data ahli).
                             Saiz: <strong>638 × 1004 px</strong> (kad TNG 54 × 85 mm, menegak). JPG/PNG/WEBP, maks 2MB.
                         </p>
                         <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
-                            @change="cardBackForm.card_back = $event.target.files[0]"
+                            @change="cardBackDefaultForm.card_back = $event.target.files[0]"
                             class="w-full max-w-md rounded-xl border border-gray-200 px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-gray-700"
                         >
                         <div class="flex gap-2">
-                            <button type="submit" :disabled="cardBackForm.processing || !cardBackForm.card_back" class="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-60">
-                                {{ cardBackForm.processing ? 'Memuat naik...' : 'Simpan Design Belakang' }}
+                            <button type="submit" :disabled="cardBackDefaultForm.processing || !cardBackDefaultForm.card_back" class="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-60">
+                                {{ cardBackDefaultForm.processing ? 'Memuat naik...' : 'Simpan Design Belakang Lalai' }}
                             </button>
-                            <button v-if="memberCardBackPath" type="button" @click="removeCardBack" class="rounded-xl px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Buang</button>
+                            <button v-if="memberCardBackPath" type="button" @click="removeCardBackDefault" class="rounded-xl px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Buang</button>
                         </div>
-                        <p v-if="cardBackForm.errors.card_back" class="text-xs text-red-500">{{ cardBackForm.errors.card_back }}</p>
+                        <p v-if="cardBackDefaultForm.errors.card_back" class="text-xs text-red-500">{{ cardBackDefaultForm.errors.card_back }}</p>
                     </form>
                 </div>
             </section>
@@ -326,9 +439,19 @@ function updateOrganizationLogo(organization) {
                             <p class="text-lg font-black text-gray-800">{{ organization.name }}</p>
                             <p class="text-xs font-semibold uppercase tracking-wide text-gray-400">{{ organization.slug }}</p>
                         </div>
-                        <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
-                            Ahli: {{ organization.member_count }}
-                        </span>
+                        <div class="flex items-center gap-2">
+                            <span class="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-semibold text-gray-600">
+                                Ahli: {{ organization.member_count }}
+                            </span>
+                            <button
+                                v-if="capabilities.member_card"
+                                type="button"
+                                @click="openPreview(organization)"
+                                class="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs font-semibold text-gray-700 hover:bg-gray-100"
+                            >
+                                Pratonton
+                            </button>
+                        </div>
                     </div>
 
                     <div class="mt-4 flex items-center gap-4">
@@ -383,6 +506,33 @@ function updateOrganizationLogo(organization) {
                                 <button v-if="organization.card_front_path" type="button" @click="removeCardFront(organization)" class="rounded-xl px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Buang</button>
                             </div>
                             <p v-if="cardFrontForms[organization.id].errors.card_front" class="text-xs text-red-500">{{ cardFrontForms[organization.id].errors.card_front }}</p>
+                        </form>
+                    </div>
+
+                    <!-- Design belakang kad keahlian (per organisasi) -->
+                    <div v-if="capabilities.member_card" class="mt-3 flex items-start gap-4 rounded-2xl border border-gray-100 bg-gray-50/60 p-3">
+                        <div class="w-20 shrink-0 overflow-hidden rounded-lg border border-gray-200 bg-white" style="aspect-ratio: 638 / 1004;">
+                            <img v-if="organization.card_back_path" :src="organization.card_back_path" :alt="'Kad belakang ' + organization.name" class="h-full w-full object-cover">
+                            <div v-else class="flex h-full items-center justify-center p-1 text-center text-[9px] font-semibold text-gray-400">Guna lalai</div>
+                        </div>
+                        <form class="flex-1 space-y-2" @submit.prevent="updateCardBack(organization)">
+                            <p class="text-xs font-bold text-gray-700">Kad Keahlian: Belakang</p>
+                            <p class="text-[11px] text-gray-500">
+                                Saiz: <strong>638 × 1004 px</strong>. Kosongkan jika guna design belakang lalai.
+                            </p>
+                            <input
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp"
+                                @change="cardBackForms[organization.id].card_back = $event.target.files[0]"
+                                class="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-gray-700"
+                            >
+                            <div class="flex gap-2">
+                                <button type="submit" :disabled="cardBackForms[organization.id].processing || !cardBackForms[organization.id].card_back" class="rounded-xl border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-60">
+                                    {{ cardBackForms[organization.id].processing ? 'Memuat naik...' : 'Simpan Design Belakang' }}
+                                </button>
+                                <button v-if="organization.card_back_path" type="button" @click="removeCardBack(organization)" class="rounded-xl px-3 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50">Buang</button>
+                            </div>
+                            <p v-if="cardBackForms[organization.id].errors.card_back" class="text-xs text-red-500">{{ cardBackForms[organization.id].errors.card_back }}</p>
                         </form>
                     </div>
 
@@ -783,5 +933,41 @@ function updateOrganizationLogo(organization) {
                 </div>
             </div>
         </transition>
+
+        <!-- ── Preview Kad Keahlian (contoh dengan data dummy) ───────────── -->
+        <Teleport to="body">
+            <transition
+                enter-active-class="transition ease-out duration-200"
+                enter-from-class="opacity-0"
+                enter-to-class="opacity-100"
+                leave-active-class="transition ease-in duration-150"
+                leave-from-class="opacity-100"
+                leave-to-class="opacity-0"
+            >
+                <div v-if="previewOrg" class="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" @click.self="closePreview">
+                    <div class="w-full max-w-sm rounded-3xl bg-white p-6 shadow-2xl" @click.stop>
+                        <div class="mb-4 flex items-start justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-bold text-gray-900">Pratonton Kad: {{ previewOrg.name }}</h3>
+                                <p class="mt-0.5 text-xs text-gray-500">Contoh dengan data ahli dummy. Tekan kad untuk lihat belakang.</p>
+                            </div>
+                            <button type="button" @click="closePreview" class="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200" aria-label="Tutup">
+                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+                        </div>
+
+                        <div class="mx-auto w-full max-w-[300px]">
+                            <MemberCardFlip v-if="previewCard" :card="previewCard" :qr-svg="previewQrSvg" />
+                        </div>
+
+                        <p class="mt-4 text-center text-[11px] text-gray-400">
+                            Depan: {{ previewOrg.card_front_path ? 'design organisasi' : (memberCardFrontPath ? 'design lalai' : 'tiada (gradient)') }}
+                            &middot;
+                            Belakang: {{ previewOrg.card_back_path ? 'design organisasi' : (memberCardBackPath ? 'design lalai' : 'tiada') }}
+                        </p>
+                    </div>
+                </div>
+            </transition>
+        </Teleport>
     </AppLayout>
 </template>

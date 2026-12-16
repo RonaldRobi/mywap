@@ -58,16 +58,53 @@ class MemberCardDesignTest extends TestCase
         Storage::disk('public')->assertExists(str_replace('/storage/', '', $path));
     }
 
-    public function test_superadmin_can_upload_shared_back_design(): void
+    public function test_superadmin_can_upload_default_back_design(): void
     {
         $this->actingAs($this->superadmin)
-            ->post(route('superadmin.organizations.card-back.update'), [
+            ->post(route('superadmin.organizations.card-back-default.update'), [
                 'card_back' => UploadedFile::fake()->image('belakang.jpg', 638, 1004),
             ])
             ->assertRedirect()
             ->assertSessionHas('success');
 
         $this->assertNotNull(AppSetting::singleton()->member_card_back_path);
+    }
+
+    public function test_superadmin_can_upload_back_design_per_organization(): void
+    {
+        $this->actingAs($this->superadmin)
+            ->post(route('superadmin.organizations.card-back.update', $this->org), [
+                'card_back' => UploadedFile::fake()->image('belakang-abim.jpg', 638, 1004),
+            ])
+            ->assertRedirect()
+            ->assertSessionHas('success');
+
+        $path = $this->org->fresh()->card_back_path;
+        $this->assertNotNull($path);
+        Storage::disk('public')->assertExists(str_replace('/storage/', '', $path));
+    }
+
+    public function test_org_back_design_overrides_default(): void
+    {
+        AppSetting::singleton()->update(['member_card_back_path' => '/storage/member-cards/back-default/all.jpg']);
+        $this->org->update(['card_back_path' => '/storage/member-cards/back/abim.jpg']);
+
+        Sanctum::actingAs($this->member);
+
+        $this->getJson('/api/v1/member/card')
+            ->assertOk()
+            ->assertJsonPath('data.card.card_back_path', '/storage/member-cards/back/abim.jpg');
+    }
+
+    public function test_card_back_falls_back_to_default_when_org_has_none(): void
+    {
+        AppSetting::singleton()->update(['member_card_back_path' => '/storage/member-cards/back-default/all.jpg']);
+
+        Sanctum::actingAs($this->member);
+
+        $this->getJson('/api/v1/member/card')
+            ->assertOk()
+            ->assertJsonPath('data.card.card_back_path', '/storage/member-cards/back-default/all.jpg');
     }
 
     public function test_member_cannot_upload_designs(): void

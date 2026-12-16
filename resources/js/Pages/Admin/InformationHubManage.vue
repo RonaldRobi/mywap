@@ -932,6 +932,7 @@ async function finishImport() {
                     <p class="text-sm font-medium text-gray-500 mt-1">Urus keahlian, organisasi, dan status yuran.</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
+                    <Link :href="route('admin.member-letters.index')" class="rounded-xl border border-gray-300 bg-white px-5 py-2.5 text-sm font-bold text-gray-700">Surat keahlian</Link>
                     <button
                         v-if="!isBranchAdmin"
                         type="button"

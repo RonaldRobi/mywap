@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Services\MemberCoreService;
+use App\Services\MembershipLetterService;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -54,8 +55,11 @@ class MemberCoreController extends Controller
      * URL ditandatangani (sementara) untuk surat pengesahan keahlian supaya
      * boleh dibuka terus dalam pelayar peranti tanpa header Authorization.
      */
-    public function letter(Request $request): JsonResponse
+    public function letter(Request $request, MembershipLetterService $letters): JsonResponse
     {
+        abort_if($request->user()->isAdminPanelUser(), 403);
+        abort_unless($letters->isEnabled($request->user()), 404);
+
         $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
             'member.card.letter.signed',
             now()->addMinutes(10),

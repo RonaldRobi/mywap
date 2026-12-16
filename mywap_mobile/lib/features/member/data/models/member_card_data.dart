@@ -45,6 +45,7 @@ class MemberCardInfo {
     this.qrValue,
     this.card_front_path,
     this.card_back_path,
+    this.membershipLetterEnabled = false,
   });
 
   factory MemberCardInfo.fromJson(Map<String, dynamic> json) {
@@ -59,18 +60,21 @@ class MemberCardInfo {
       profession: json['profession'] as String?,
       industry: json['industry'] as String?,
       member_no: json['member_no'] as String?,
-      position_badge: json['position_badge'] is Map<String, dynamic>
-          ? PositionBadge.fromJson(
-            json['position_badge'] as Map<String, dynamic>,
-          )
-          : null,
-      organization: org is Map<String, dynamic> ? MemberCardOrg.fromJson(org) : null,
+      position_badge:
+          json['position_badge'] is Map<String, dynamic>
+              ? PositionBadge.fromJson(
+                json['position_badge'] as Map<String, dynamic>,
+              )
+              : null,
+      organization:
+          org is Map<String, dynamic> ? MemberCardOrg.fromJson(org) : null,
       photo_url: json['photo_url'] as String?,
       member_since: json['member_since'] as String?,
       system_logo_path: json['system_logo_path'] as String?,
       qrValue: json['qr_value'] as String?,
       card_front_path: json['card_front_path'] as String?,
       card_back_path: json['card_back_path'] as String?,
+      membershipLetterEnabled: json['membership_letter_enabled'] == true,
     );
   }
 
@@ -89,6 +93,7 @@ class MemberCardInfo {
   final String? member_since;
   final String? system_logo_path;
   final String? qrValue;
+  final bool membershipLetterEnabled;
 
   /// Imej design kad (dimuat naik admin organisasi). Bila null, widget kad
   /// jatuh balik kepada gradient jenama.
@@ -100,10 +105,10 @@ class MemberCardOrg {
   const MemberCardOrg({this.name, this.slug, this.logo_path});
 
   factory MemberCardOrg.fromJson(Map<String, dynamic> json) => MemberCardOrg(
-        name: json['name'] as String?,
-        slug: json['slug'] as String?,
-        logo_path: json['logo_path'] as String?,
-      );
+    name: json['name'] as String?,
+    slug: json['slug'] as String?,
+    logo_path: json['logo_path'] as String?,
+  );
 
   final String? name;
   final String? slug;

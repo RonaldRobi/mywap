@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../shared/l10n/l10n.dart';
@@ -90,6 +91,36 @@ class _CardContent extends ConsumerWidget {
               context,
             ).textTheme.bodySmall?.copyWith(color: AppColors.textSecondary),
           ),
+          if (data.card?.membershipLetterEnabled == true) ...[
+            const SizedBox(height: Spacing.lg),
+            OutlinedButton.icon(
+              onPressed: () async {
+                try {
+                  final url =
+                      await ref.read(memberCoreRepositoryProvider).letterUrl();
+                  if (url == null ||
+                      !await launchUrl(
+                        Uri.parse(url),
+                        mode: LaunchMode.externalApplication,
+                      )) {
+                    throw Exception('Surat tidak dapat dibuka');
+                  }
+                } catch (_) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Surat tidak dapat dibuka. Sila cuba lagi.',
+                        ),
+                      ),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+              label: const Text('Muat turun surat keahlian'),
+            ),
+          ],
         ],
       ),
     );

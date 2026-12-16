@@ -10,7 +10,6 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\NewMemberAlert;
 use App\Notifications\RegistrationActivated;
-use App\Services\MembershipLetterService;
 use App\Support\MemberRegistration;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -59,7 +58,7 @@ class RegisteredUserController extends Controller
     /**
      * @throws ValidationException
      */
-    public function store(Request $request, MembershipLetterService $letters): RedirectResponse
+    public function store(Request $request): RedirectResponse
     {
         $normalizedIcNumber = MemberRegistration::normalizeIc($request->input('ic_number'));
         $request->merge([
@@ -158,11 +157,6 @@ class RegisteredUserController extends Controller
                 Notification::route('mail', $adminEmail)
                     ->notify(new NewMemberAlert($user));
             }
-        } catch (\Throwable) {
-        }
-
-        try {
-            $letters->sendIfEligible($user);
         } catch (\Throwable) {
         }
 

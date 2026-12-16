@@ -19,6 +19,7 @@ class SuperadminOrganizationController extends Controller
         $hasLogoColumn = Schema::hasColumn('organizations', 'logo_path');
         $hasSortOrderColumn = Schema::hasColumn('organizations', 'sort_order');
         $hasCardColumn = Schema::hasColumn('organizations', 'card_front_path');
+        $hasCardBackColumn = Schema::hasColumn('organizations', 'card_back_path');
 
         $organizations = Organization::query()
             ->withCount(['members' => fn ($query) => $query->excludeAdminPanel()])
@@ -38,6 +39,7 @@ class SuperadminOrganizationController extends Controller
                 'phone' => $organization->phone,
                 'logo_path' => $hasLogoColumn ? $this->normalizeStorageUrl($organization->logo_path) : null,
                 'card_front_path' => $hasCardColumn ? $organization->card_front_path : null,
+                'card_back_path' => $hasCardBackColumn ? $organization->card_back_path : null,
                 'sort_order' => $hasSortOrderColumn ? $organization->sort_order : null,
                 'member_count' => $organization->members_count,
                 'chart_members' => $organization->chartMembers->map(fn ($m) => [
@@ -225,9 +227,37 @@ class SuperadminOrganizationController extends Controller
     }
 
     /**
-     * Design belakang kad keahlian — satu untuk semua organisasi.
+     * Design belakang kad keahlian (per organisasi). Saiz kad TNG: 638 × 1004 px.
      */
-    public function updateCardBack(Request $request): RedirectResponse
+    public function updateCardBack(Request $request, Organization $organization): RedirectResponse
+    {
+        $data = $request->validate([
+            'card_back' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ]);
+
+        $this->deletePublicFile($organization->card_back_path);
+
+        $storedPath = $data['card_back']->store('member-cards/back', 'public');
+        $organization->update([
+            'card_back_path' => '/storage/'.ltrim($storedPath, '/'),
+        ]);
+
+        return back()->with('success', "Design belakang kad {$organization->name} berjaya dikemas kini.");
+    }
+
+    public function destroyCardBack(Organization $organization): RedirectResponse
+    {
+        $this->deletePublicFile($organization->card_back_path);
+        $organization->update(['card_back_path' => null]);
+
+        return back()->with('success', "Design belakang kad {$organization->name} telah dibuang.");
+    }
+
+    /**
+     * Design belakang kad keahlian lalai — untuk organisasi yang tiada design
+     * belakang sendiri (card_back_path).
+     */
+    public function updateCardBackDefault(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'card_back' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -236,21 +266,21 @@ class SuperadminOrganizationController extends Controller
         $setting = AppSetting::singleton();
         $this->deletePublicFile($setting->member_card_back_path);
 
-        $storedPath = $data['card_back']->store('member-cards/back', 'public');
+        $storedPath = $data['card_back']->store('member-cards/back-default', 'public');
         $setting->update([
             'member_card_back_path' => '/storage/'.ltrim($storedPath, '/'),
         ]);
 
-        return back()->with('success', 'Design belakang kad berjaya dikemas kini.');
+        return back()->with('success', 'Design belakang kad lalai berjaya dikemas kini.');
     }
 
-    public function destroyCardBack(): RedirectResponse
+    public function destroyCardBackDefault(): RedirectResponse
     {
         $setting = AppSetting::singleton();
         $this->deletePublicFile($setting->member_card_back_path);
         $setting->update(['member_card_back_path' => null]);
 
-        return back()->with('success', 'Design belakang kad telah dibuang.');
+        return back()->with('success', 'Design belakang kad lalai telah dibuang.');
     }
 
     /**

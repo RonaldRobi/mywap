@@ -12,7 +12,6 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\NewMemberAlert;
 use App\Notifications\RegistrationActivated;
-use App\Services\MembershipLetterService;
 use App\Services\OtpService;
 use App\Services\OneSenderWhatsappService;
 use App\Support\ApiResponse;
@@ -114,7 +113,7 @@ class AuthController extends Controller
      *
      * @throws ValidationException
      */
-    public function register(Request $request, MembershipLetterService $letters): JsonResponse
+    public function register(Request $request): JsonResponse
     {
         $normalizedIcNumber = MemberRegistration::normalizeIc($request->input('ic_number'));
         $request->merge([
@@ -231,11 +230,6 @@ class AuthController extends Controller
             if ($adminEmail) {
                 Notification::route('mail', $adminEmail)->notify(new NewMemberAlert($user));
             }
-        } catch (\Throwable) {
-        }
-
-        try {
-            $letters->sendIfEligible($user);
         } catch (\Throwable) {
         }
 

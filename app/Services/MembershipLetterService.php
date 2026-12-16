@@ -58,7 +58,7 @@ BODY;
             return false;
         }
 
-        if (! $user->email || $user->emailIsPlaceholder()) {
+        if (! $user->email || $user->emailIsPlaceholder() || ! filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
             return false;
         }
 
@@ -118,6 +118,28 @@ BODY;
     {
         $context = $this->context($user);
         $org = $user->organization;
+
+        if ($org?->slug === 'wadah') {
+            $secretary = $user->branch?->secretaries()->first();
+            $addressLines = array_values(array_filter([
+                trim((string) $user->address_1),
+                trim((string) $user->address_2),
+                trim(implode(' ', array_filter([$user->postcode, $user->city]))),
+                trim((string) $user->state),
+            ], fn ($line) => $line !== ''));
+            return Pdf::loadView('exports.wadah-member-letter', [
+                ...$context,
+                'phone' => (string) ($user->phone ?? ''),
+                'address_lines' => $addressLines,
+                'secretary' => $secretary?->name ?? '',
+                'secretary_phone' => $secretary?->phone ?? '',
+                'header' => 'data:image/jpeg;base64,'.base64_encode(file_get_contents(resource_path('images/membership-letters/wadah-top.jpg'))),
+                'intro' => 'data:image/jpeg;base64,'.base64_encode(file_get_contents(resource_path('images/membership-letters/wadah-intro.jpg'))),
+                'closing' => 'data:image/jpeg;base64,'.base64_encode(file_get_contents(resource_path('images/membership-letters/wadah-closing.jpg'))),
+                'footer' => 'data:image/jpeg;base64,'.base64_encode(file_get_contents(resource_path('images/membership-letters/wadah-footer.jpg'))),
+                'benefits' => 'data:image/jpeg;base64,'.base64_encode(file_get_contents(resource_path('images/membership-letters/wadah-benefits.jpg'))),
+            ])->setPaper('a4');
+        }
 
         return Pdf::loadView('exports.member-letter', [
             ...$context,

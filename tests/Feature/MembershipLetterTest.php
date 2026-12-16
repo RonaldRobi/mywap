@@ -100,7 +100,7 @@ class MembershipLetterTest extends TestCase
         Notification::assertNothingSent();
     }
 
-    public function test_mobile_registration_sends_letter_after_activation(): void
+    public function test_mobile_registration_does_not_send_letter(): void
     {
         Notification::fake();
 
@@ -116,11 +116,11 @@ class MembershipLetterTest extends TestCase
 
         $user = User::where('email', 'baru@example.test')->firstOrFail();
 
-        Notification::assertSentTo($user, MembershipLetterNotification::class);
-        $this->assertNotNull($user->fresh()->membership_letter_sent_at);
+        Notification::assertNotSentTo($user, MembershipLetterNotification::class);
+        $this->assertNull($user->fresh()->membership_letter_sent_at);
     }
 
-    public function test_web_registration_sends_letter_immediately(): void
+    public function test_web_registration_does_not_send_letter(): void
     {
         Notification::fake();
 
@@ -136,7 +136,7 @@ class MembershipLetterTest extends TestCase
 
         $user = User::where('email', 'web@example.test')->firstOrFail();
 
-        Notification::assertSentTo($user, MembershipLetterNotification::class);
+        Notification::assertNotSentTo($user, MembershipLetterNotification::class);
     }
 
     public function test_body_placeholders_are_replaced(): void
@@ -176,6 +176,72 @@ class MembershipLetterTest extends TestCase
 
         $this->assertStringStartsWith('%PDF', $output);
         $this->assertSame('surat-pengesahan-keahlian-P00001.pdf', $service->filename($user));
+    }
+
+    public function test_signed_download_requires_an_enabled_letter(): void
+    {
+        $user = $this->makeMember();
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'member.card.letter.signed', now()->addMinutes(10), ['user' => $user->id],
+        );
+
+        $this->get($url)->assertNotFound();
+
+        $this->org->update(['membership_letter_enabled' => true]);
+        $this->get($url)->assertOk()->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_admin_can_queue_selected_members_only_and_cannot_send_across_organizations(): void
+    {
+        Notification::fake();
+        Role::create(['name' => 'Admin', 'guard_name' => 'web']);
+        $this->org->update(['membership_letter_enabled' => true]);
+        $admin = User::factory()->create(['current_organization_id' => $this->org->id]);
+        $admin->assignRole('Admin');
+        $member = $this->makeMember();
+        $otherOrg = Organization::factory()->create(['membership_letter_enabled' => true]);
+        $other = $this->makeMember(['current_organization_id' => $otherOrg->id, 'email' => 'other@example.test', 'ic_number' => '990101010101', 'member_no' => 'A12345']);
+
+        $this->actingAs($admin)->post(route('admin.member-letters.send'), ['members' => [$member->id, $other->id]])->assertRedirect();
+        Notification::assertSentTo($member, MembershipLetterNotification::class);
+        Notification::assertNotSentTo($other, MembershipLetterNotification::class);
+        $this->actingAs($admin)->post(route('admin.member-letters.send'), ['members' => [$member->id]])->assertRedirect();
+        Notification::assertSentTo($member, MembershipLetterNotification::class, 1);
+    }
+
+    public function test_wadah_letter_generates_pdf(): void
+    {
+        $this->org->update(['slug' => 'wadah', 'name' => 'WADAH']);
+        $member = $this->makeMember(['address_1' => 'Jalan Mawar', 'city' => 'Bangi', 'state' => 'Selangor']);
+        $pdf = app(MembershipLetterService::class)->pdf($member)->output();
+        $this->assertStringStartsWith('%PDF', $pdf);
+        $this->assertCount(2, (new \Smalot\PdfParser\Parser)->parseContent($pdf)->getPages());
+    }
+
+    public function test_wadah_long_address_is_not_truncated(): void
+    {
+        $this->org->update(['slug' => 'wadah', 'name' => 'WADAH']);
+        $member = $this->makeMember([
+            'address_1' => 'No 123 Jalan Melur Taman Seri Mawar Indah Bandar Baharu Kampung Permata',
+            'address_2' => 'Pangsapuri Seroja Blok Lima Tingkat Tujuh Unit Akhir',
+            'postcode' => '43000', 'city' => 'Kajang', 'state' => 'Selangor',
+        ]);
+        $pdf = app(MembershipLetterService::class)->pdf($member)->output();
+        $text = (new \Smalot\PdfParser\Parser)->parseContent($pdf)->getText();
+        $text = preg_replace('/\s+/u', ' ', $text);
+        $this->assertGreaterThanOrEqual(2, substr_count($text, 'Unit Akhir'));
+        $this->assertGreaterThanOrEqual(2, substr_count($text, '43000'));
+    }
+
+    public function test_admin_sees_missing_wadah_address_warning(): void
+    {
+        $this->withoutVite();
+        $this->org->update(['slug' => 'wadah']);
+        $member = $this->makeMember(['address_1' => null, 'postcode' => null, 'city' => null, 'state' => null]);
+        $response = $this->actingAs($this->superadmin)->get(route('admin.member-letters.index'));
+        $response->assertOk();
+        $rows = collect($response->viewData('page')['props']['members']['data']);
+        $this->assertTrue($rows->firstWhere('id', $member->id)['address_incomplete']);
     }
 
     public function test_superadmin_can_enable_and_save_letter_template(): void

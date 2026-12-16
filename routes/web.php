@@ -33,6 +33,7 @@ use App\Http\Controllers\InformationHubAdminController;
 use App\Http\Controllers\InformationHubController;
 use App\Http\Controllers\MediaStatementController;
 use App\Http\Controllers\MemberCardController;
+use App\Http\Controllers\MembershipLetterAdminController;
 use App\Http\Controllers\MemberDashboardController;
 use App\Http\Controllers\MemberFeeController;
 use App\Http\Controllers\NewsController;
@@ -146,6 +147,8 @@ Route::middleware(['auth', 'verified', 'profile_complete'])->group(function () {
         ->name('branch-admin.unassigned');
 
     Route::middleware(['role:Superadmin|Admin|org-admin|Admin Cawangan', 'branch_admin_access'])->group(function () {
+        Route::get('/admin/member-letters', [MembershipLetterAdminController::class, 'index'])->name('admin.member-letters.index');
+        Route::post('/admin/member-letters', [MembershipLetterAdminController::class, 'send'])->name('admin.member-letters.send');
         Route::get('/admin/attendance', [AttendanceController::class, 'adminIndex'])->name('admin.attendance');
         Route::get('/admin/attendance/export/excel', [AttendanceController::class, 'exportExcel'])->name('admin.attendance.export.excel');
         Route::get('/admin/attendance/export/pdf', [AttendanceController::class, 'exportPdf'])->name('admin.attendance.export.pdf');
@@ -325,12 +328,14 @@ Route::middleware(['auth', 'verified', 'profile_complete'])->group(function () {
         Route::get('/superadmin/organizations', [SuperadminOrganizationController::class, 'index'])->name('superadmin.organizations.index');
         Route::put('/superadmin/organizations/{organization}', [SuperadminOrganizationController::class, 'update'])->name('superadmin.organizations.update');
         Route::post('/superadmin/organizations/{organization}/logo', [SuperadminOrganizationController::class, 'updateLogo'])->name('superadmin.organizations.logo.update');
-        Route::post('/superadmin/organizations/card-back', [SuperadminOrganizationController::class, 'updateCardBack'])->name('superadmin.organizations.card-back.update');
-        Route::delete('/superadmin/organizations/card-back', [SuperadminOrganizationController::class, 'destroyCardBack'])->name('superadmin.organizations.card-back.destroy');
+        Route::post('/superadmin/organizations/card-back-default', [SuperadminOrganizationController::class, 'updateCardBackDefault'])->name('superadmin.organizations.card-back-default.update');
+        Route::delete('/superadmin/organizations/card-back-default', [SuperadminOrganizationController::class, 'destroyCardBackDefault'])->name('superadmin.organizations.card-back-default.destroy');
         Route::post('/superadmin/organizations/card-front-default', [SuperadminOrganizationController::class, 'updateCardFrontDefault'])->name('superadmin.organizations.card-front-default.update');
         Route::delete('/superadmin/organizations/card-front-default', [SuperadminOrganizationController::class, 'destroyCardFrontDefault'])->name('superadmin.organizations.card-front-default.destroy');
         Route::post('/superadmin/organizations/{organization}/card-front', [SuperadminOrganizationController::class, 'updateCardFront'])->name('superadmin.organizations.card-front.update');
         Route::delete('/superadmin/organizations/{organization}/card-front', [SuperadminOrganizationController::class, 'destroyCardFront'])->name('superadmin.organizations.card-front.destroy');
+        Route::post('/superadmin/organizations/{organization}/card-back', [SuperadminOrganizationController::class, 'updateCardBack'])->name('superadmin.organizations.card-back.update');
+        Route::delete('/superadmin/organizations/{organization}/card-back', [SuperadminOrganizationController::class, 'destroyCardBack'])->name('superadmin.organizations.card-back.destroy');
         Route::post('/superadmin/organizations/{organization}/letterhead', [SuperadminOrganizationController::class, 'updateLetterhead'])->name('superadmin.organizations.letterhead.update');
         Route::delete('/superadmin/organizations/{organization}/letterhead', [SuperadminOrganizationController::class, 'destroyLetterhead'])->name('superadmin.organizations.letterhead.destroy');
         Route::post('/superadmin/organizations/{organization}/chart', [SuperadminOrganizationController::class, 'storeChartMember'])->name('superadmin.organizations.chart.store');
