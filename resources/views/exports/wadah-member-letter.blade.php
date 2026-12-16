@@ -21,9 +21,11 @@ body { margin: 0; font-family: DejaVu Sans, sans-serif; color: #000; }
 .intro { height: 210pt; }
 .closing { height: 155pt; }
 .benefits { page-break-before: always; }
+.preview-mark { position: fixed; top: 40%; left: 0; width: 100%; text-align: center; color: #777; opacity: 0.25; font-size: 48pt; font-weight: bold; transform: rotate(-30deg); z-index: 10; }
 </style>
 </head>
 <body>
+@if ($preview ?? false)<div class="preview-mark">CONTOH</div>@endif
 <img class="strip header" src="{{ $header }}">
 <img class="strip footer" src="{{ $footer }}">
 <div class="reference"><span class="label">Rujukan Kami</span> :<br><span class="label">Tarikh</span> : {{ $issued_at }}</div>

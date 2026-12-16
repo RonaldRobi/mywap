@@ -114,7 +114,7 @@ BODY;
         return $this->replacePlaceholders($template, $this->context($user));
     }
 
-    public function pdf(User $user): \Barryvdh\DomPDF\PDF
+    public function pdf(User $user, bool $preview = false): \Barryvdh\DomPDF\PDF
     {
         $context = $this->context($user);
         $org = $user->organization;
@@ -129,6 +129,7 @@ BODY;
             ], fn ($line) => $line !== ''));
             return Pdf::loadView('exports.wadah-member-letter', [
                 ...$context,
+                'preview' => $preview,
                 'phone' => (string) ($user->phone ?? ''),
                 'address_lines' => $addressLines,
                 'secretary' => $secretary?->name ?? '',
@@ -143,6 +144,7 @@ BODY;
 
         return Pdf::loadView('exports.member-letter', [
             ...$context,
+            'preview' => $preview,
             'letterhead' => $this->imageDataUri($org?->membership_letter_letterhead_path),
             'org_logo' => $this->imageDataUri($org?->logo_path),
             'org_color' => $this->validHex($org?->color_theme) ? $org->color_theme : '#1f2937',

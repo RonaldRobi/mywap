@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Models\Organization;
 use App\Services\MembershipLetterService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,35 @@ class MembershipLetterAdminController extends Controller
                 'created_at' => $u->created_at?->format('d/m/Y'),
             ]);
 
-        return Inertia::render('Admin/MemberLetters', ['members' => $members, 'search' => $search]);
+        $actor = $request->user();
+        $organizations = Organization::query()
+            ->where('membership_letter_enabled', true)
+            ->when(! $actor->isSuperadmin(), fn ($q) => $q->whereKey($actor->current_organization_id))
+            ->orderBy('name')->get(['id', 'name']);
+
+        return Inertia::render('Admin/MemberLetters', ['members' => $members, 'search' => $search, 'previewOrganizations' => $organizations]);
+    }
+
+    public function preview(Request $request, Organization $organization, MembershipLetterService $letters): \Symfony\Component\HttpFoundation\Response
+    {
+        $actor = $request->user();
+        abort_unless($actor->isSuperadmin() || (int) $actor->current_organization_id === (int) $organization->id, 403);
+        abort_unless($organization->membership_letter_enabled, 404);
+
+        $sample = new User;
+        $sample->setRawAttributes([
+            'name' => '[NAMA AHLI]', 'member_no' => '[NO. AHLI]',
+            'ic_number' => '[NO. KAD PENGENALAN]', 'phone' => '[NO. TELEFON]',
+            'address_1' => '[ALAMAT AHLI]', 'postcode' => '[POSKOD]',
+            'city' => '[BANDAR]', 'state' => '[NEGERI]',
+        ]);
+        $sample->setRelation('organization', $organization);
+        $sample->setRelation('branch', null);
+
+        $response = $letters->pdf($sample, true)->stream('pratonton-surat-keahlian.pdf');
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
     }
 
     public function send(Request $request, MembershipLetterService $letters): \Illuminate\Http\RedirectResponse

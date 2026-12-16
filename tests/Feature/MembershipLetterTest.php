@@ -25,7 +25,7 @@ class MembershipLetterTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['Superadmin', 'Member'] as $role) {
+        foreach (['Superadmin', 'Member', 'org-admin'] as $role) {
             Role::create(['name' => $role, 'guard_name' => 'web']);
         }
 
@@ -69,6 +69,40 @@ class MembershipLetterTest extends TestCase
         $this->assertFalse($sent);
         Notification::assertNothingSent();
         $this->assertNull($user->fresh()->membership_letter_sent_at);
+    }
+
+    public function test_organization_admin_can_preview_only_enabled_own_organization_without_sending(): void
+    {
+        Notification::fake();
+        $this->org->update(['membership_letter_enabled' => true]);
+        $admin = User::factory()->create(['current_organization_id' => $this->org->id]);
+        $admin->assignRole('org-admin');
+        $other = Organization::factory()->create(['membership_letter_enabled' => true]);
+        $count = \Illuminate\Support\Facades\DB::table('users')->count();
+
+        $response = $this->actingAs($admin)->get(route('admin.member-letters.preview', $this->org));
+        $response->assertOk()->assertHeader('content-type', 'application/pdf');
+        $response->assertHeader('cache-control', 'no-store, private');
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+        $text = (new \Smalot\PdfParser\Parser)->parseContent($response->getContent())->getText();
+        $this->assertStringContainsString('CONTOH', $text);
+        $this->assertStringContainsString('NAMA AHLI', $text);
+        $this->assertSame($count, \Illuminate\Support\Facades\DB::table('users')->count());
+        Notification::assertNothingSent();
+
+        $this->actingAs($admin)->get(route('admin.member-letters.preview', $other))->assertForbidden();
+        $this->org->update(['membership_letter_enabled' => false]);
+        $this->actingAs($admin)->get(route('admin.member-letters.preview', $this->org))->assertNotFound();
+    }
+
+    public function test_superadmin_can_preview_wadah_template_without_member_data(): void
+    {
+        $this->org->update(['slug' => 'wadah', 'membership_letter_enabled' => true]);
+        $response = $this->actingAs($this->superadmin)->get(route('admin.member-letters.preview', $this->org));
+        $response->assertOk()->assertHeader('content-type', 'application/pdf');
+        $text = (new \Smalot\PdfParser\Parser)->parseContent($response->getContent())->getText();
+        $this->assertStringContainsString('CONTOH', $text);
+        $this->assertStringContainsString('NAMA AHLI', $text);
     }
 
     public function test_letter_is_sent_once_when_toggle_is_on(): void

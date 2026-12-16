@@ -148,6 +148,7 @@ Route::middleware(['auth', 'verified', 'profile_complete'])->group(function () {
 
     Route::middleware(['role:Superadmin|Admin|org-admin|Admin Cawangan', 'branch_admin_access'])->group(function () {
         Route::get('/admin/member-letters', [MembershipLetterAdminController::class, 'index'])->name('admin.member-letters.index');
+        Route::get('/admin/member-letters/preview/{organization}', [MembershipLetterAdminController::class, 'preview'])->name('admin.member-letters.preview');
         Route::post('/admin/member-letters', [MembershipLetterAdminController::class, 'send'])->name('admin.member-letters.send');
         Route::get('/admin/attendance', [AttendanceController::class, 'adminIndex'])->name('admin.attendance');
         Route::get('/admin/attendance/export/excel', [AttendanceController::class, 'exportExcel'])->name('admin.attendance.export.excel');

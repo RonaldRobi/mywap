@@ -31,9 +31,11 @@
         .sign p { margin: 4px 0; font-size: 11px; color: #374151; }
 
         .footer { margin-top: 40px; font-size: 9px; color: #9ca3af; text-align: center; }
+        .preview-mark { position: fixed; top: 45%; left: 0; width: 100%; text-align: center; color: #777; opacity: 0.25; font-size: 48px; font-weight: bold; transform: rotate(-30deg); z-index: 10; }
     </style>
 </head>
 <body>
+    @if ($preview ?? false)<div class="preview-mark">CONTOH</div>@endif
     <div class="letterhead">
         @if ($letterhead)
             <img src="{{ $letterhead }}" alt="{{ $organization }}">

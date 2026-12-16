@@ -3,8 +3,9 @@ import { ref, computed } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 
-const props = defineProps({ members: Object, search: String });
+const props = defineProps({ members: Object, search: String, previewOrganizations: { type: Array, default: () => [] } });
 const query = ref(props.search || '');
+const previewOrganizationId = ref(props.previewOrganizations[0]?.id ?? null);
 const form = useForm({ members: [] });
 const eligible = computed(() => props.members.data.filter(m => m.enabled && m.email && !m.queued_at));
 function search() { form.members = []; router.get(route('admin.member-letters.index'), { search: query.value }, { preserveState: true }); }
@@ -20,6 +21,20 @@ function send() { form.post(route('admin.member-letters.send'), { onSuccess: () 
                 <Link :href="route('admin.hub.manage')" class="text-sm font-semibold text-emerald-700">← Senarai ahli</Link>
                 <h1 class="mt-3 text-2xl font-bold text-gray-900">Surat keahlian</h1>
                 <p class="mt-1 text-sm text-gray-600">Pilih ahli untuk menghantar surat melalui emel. Ahli terdahulu tidak dihantar secara automatik.</p>
+            </div>
+            <div class="flex flex-wrap items-end gap-3 rounded-lg border border-gray-200 bg-white p-4">
+                <div class="flex-1">
+                    <p class="font-semibold text-gray-900">Pratonton surat</p>
+                    <p class="mt-1 text-sm text-gray-600">Lihat contoh templat surat sebelum menghantarnya kepada ahli.</p>
+                    <p v-if="!previewOrganizations.length" class="mt-2 text-sm text-amber-800">Surat keahlian belum diaktifkan untuk organisasi ini.</p>
+                </div>
+                <div v-if="previewOrganizations.length > 1">
+                    <label for="preview-organization" class="mb-1 block text-sm font-medium text-gray-700">Organisasi</label>
+                    <select id="preview-organization" v-model="previewOrganizationId" class="min-h-11 rounded-lg border-gray-300">
+                        <option v-for="organization in previewOrganizations" :key="organization.id" :value="organization.id">{{ organization.name }}</option>
+                    </select>
+                </div>
+                <a v-if="previewOrganizationId" :href="route('admin.member-letters.preview', previewOrganizationId)" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center rounded-lg border border-gray-300 px-4 text-sm font-semibold text-gray-800 hover:bg-gray-50">Lihat contoh surat <span class="sr-only">(dibuka dalam tab baharu)</span></a>
             </div>
             <div v-if="$page.props.flash?.success" role="status" class="rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">{{ $page.props.flash.success }}</div>
             <form @submit.prevent="search" class="flex flex-wrap gap-2">
