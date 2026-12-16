@@ -39,7 +39,7 @@ const props = defineProps({
     },
     filters: {
         type: Object,
-        default: () => ({ search: '', organization_id: '', role: '', state: '', sort: 'newest', trashed: false, app_usage: '' }),
+        default: () => ({ search: '', organization_id: '', role: '', state: '', sort: 'member_no_desc', trashed: false, app_usage: '' }),
     },
 });
 
@@ -366,7 +366,7 @@ const branchIdFilter = ref(props.filters?.branch_id ?? '');
 const feeStatusFilter = ref(props.filters?.fee_status ?? '');
 const registeredFrom = ref(props.filters?.registered_from ?? '');
 const registeredTo = ref(props.filters?.registered_to ?? '');
-const sortBy = ref(props.filters?.sort ?? 'newest');
+const sortBy = ref(props.filters?.sort ?? 'member_no_desc');
 const trashed = ref(Boolean(props.filters?.trashed));
 
 function toggleTrashed() {
@@ -423,7 +423,7 @@ function buildFilterParams() {
         fee_status: feeStatusFilter.value || '',
         registered_from: registeredFrom.value || '',
         registered_to: registeredTo.value || '',
-        sort: sortBy.value || 'newest',
+        sort: sortBy.value || 'member_no_desc',
         trashed: trashed.value ? 1 : '',
     };
 }
@@ -474,7 +474,7 @@ const hasActiveFilters = computed(() =>
         feeStatusFilter.value ||
         registeredFrom.value ||
         registeredTo.value ||
-        sortBy.value !== 'newest'
+        sortBy.value !== 'member_no_desc'
     )
 );
 
@@ -551,7 +551,7 @@ function resetFilters() {
     feeStatusFilter.value = '';
     registeredFrom.value = '';
     registeredTo.value = '';
-    sortBy.value = 'newest';
+    sortBy.value = 'member_no_desc';
     requestNow();
 }
 
@@ -1238,6 +1238,7 @@ async function finishImport() {
                             <label class="block text-[11px] font-semibold text-gray-500 mb-1">Susun Ikut</label>
                             <div class="relative">
                                 <select v-model="sortBy" class="w-full rounded-xl border-gray-200 text-sm pl-3 pr-9 py-2 appearance-none focus:border-gray-900 focus:ring-gray-900 shadow-sm transition-colors">
+                                    <option value="member_no_desc">No Ahli (Tertinggi Dahulu)</option>
                                     <option value="newest">Paling Baharu Didaftar</option>
                                     <option value="oldest">Paling Lama Didaftar</option>
                                     <option value="recent_activation">Baru Aktifkan Akaun</option>

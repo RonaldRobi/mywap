@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Organization;
+use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 
 /**
@@ -38,7 +39,7 @@ class MemberNumber
 
         $padding = $prefix === 'W' ? 4 : 5;
 
-        $max = User::withoutGlobalScopes()
+        $max = User::withoutGlobalScope(OrganizationScope::class)
             ->where('member_no', 'like', $prefix.'%')
             ->max('member_no_sequence');
 

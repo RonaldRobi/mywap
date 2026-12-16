@@ -25,6 +25,7 @@ use App\Support\MemberSearch;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -99,7 +100,7 @@ class InformationHubAdminController extends Controller
         $feeStatusFilter = $request->input('fee_status');
         $registeredFrom = $request->input('registered_from');
         $registeredTo = $request->input('registered_to');
-        $sort = $request->input('sort', 'newest');
+        $sort = $request->input('sort', 'member_no_desc');
         $trashed = $request->boolean('trashed');
         $perPage = (int) ($request->input('per_page', 25));
         $perPage = in_array($perPage, [25, 50, 100]) ? $perPage : 25;
@@ -152,7 +153,7 @@ class InformationHubAdminController extends Controller
             // Padanan tidak sensitif huruf besar/kecil + tahan NBSP / berbilang
             // ruang, dan OR antara token supaya nama penuh tetap muncul walaupun
             // ada perkataan tambahan (cth. "bin Abdullah").
-            MemberSearch::apply($query, $search, MemberSearch::COLUMNS, $sort === 'newest');
+            MemberSearch::apply($query, $search, MemberSearch::COLUMNS, in_array($sort, ['newest', 'member_no_desc']));
         }
 
         if ($roleFilter) {
@@ -212,11 +213,22 @@ class InformationHubAdminController extends Controller
                 ->orderBy('state')->orderBy('name')
                 ->get(['id', 'name', 'state', 'organization_id']);
 
+        $numericMemberNo = match (DB::getDriverName()) {
+            'pgsql' => "CASE WHEN member_no ~ '^[A-Za-z]+[0-9]{1,18}$' THEN CAST(substring(member_no from '[0-9]+$') AS BIGINT) END",
+            'sqlite' => "CASE WHEN ltrim(upper(member_no), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') <> '' AND ltrim(upper(member_no), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') NOT GLOB '*[^0-9]*' THEN CAST(ltrim(upper(member_no), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') AS INTEGER) END",
+            default => "CAST(NULLIF(REGEXP_SUBSTR(member_no, '[0-9]+$'), '') AS UNSIGNED)",
+        };
+        $memberNumberOrder = "COALESCE(member_no_sequence, {$numericMemberNo})";
+
         $members = $query->when($sort === 'recent_activation', fn ($q) => $q->orderByDesc('first_login_at')->orderByDesc('id'))
             ->when($sort === 'name_asc', fn ($q) => $q->orderBy('name')->orderBy('id'))
             ->when($sort === 'name_desc', fn ($q) => $q->orderByDesc('name')->orderByDesc('id'))
             ->when($sort === 'oldest', fn ($q) => $q->orderBy('created_at')->orderBy('id'))
-            ->when(! in_array($sort, ['name_asc', 'name_desc', 'recent_activation', 'oldest']), fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'))
+            ->when($sort === 'newest', fn ($q) => $q->orderByDesc('created_at')->orderByDesc('id'))
+            ->when(! in_array($sort, ['name_asc', 'name_desc', 'recent_activation', 'oldest', 'newest']), fn ($q) => $q
+                ->orderByRaw("CASE WHEN {$memberNumberOrder} IS NULL THEN 1 ELSE 0 END")
+                ->orderByRaw("{$memberNumberOrder} DESC")
+                ->orderByDesc('id'))
             ->paginate($perPage)->withQueryString()
             ->through(function (User $u) use ($year, $startYear) {
                 $fee = $u->membershipFees->where('year', $year)->first();

@@ -68,6 +68,22 @@ class AuthOnboardingFlowTest extends TestCase
         Notification::assertSentTo($user, RegistrationActivated::class);
     }
 
+    public function test_wadah_registration_continues_after_active_numbers(): void
+    {
+        Notification::fake();
+        $this->org->update(['max_age' => 29]);
+        $wadah = Organization::factory()->create(['slug' => 'wadah', 'min_age' => 30, 'max_age' => null]);
+        User::factory()->create(['current_organization_id' => $wadah->id, 'member_no' => 'W2652', 'member_no_sequence' => 2652]);
+        User::factory()->create(['current_organization_id' => $wadah->id, 'member_no' => 'W71104', 'member_no_sequence' => 71104])->delete();
+
+        $this->postJson('/api/v1/auth/register', [
+            'name' => 'Ahli Wadah',
+            'email' => 'wadah.baharu@example.test',
+            'ic_number' => '800101-01-1234',
+            'dob' => '1980-01-01',
+        ])->assertCreated()->assertJsonPath('data.member_no', 'W2653');
+    }
+
     public function test_register_rejects_duplicate_ic(): void
     {
         User::factory()->create([

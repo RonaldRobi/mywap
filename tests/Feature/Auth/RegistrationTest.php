@@ -5,6 +5,7 @@ namespace Tests\Feature\Auth;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\RegistrationActivated;
+use App\Support\MemberNumber;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Spatie\Permission\Models\Role;
@@ -56,9 +57,17 @@ class RegistrationTest extends TestCase
         User::factory()->create([
             'dob' => null,
             'current_organization_id' => $wadah->id,
-            'member_no' => 'W2550',
-            'member_no_sequence' => 2550,
+            'member_no' => 'W2652',
+            'member_no_sequence' => 2652,
         ]);
+
+        User::factory()->create([
+            'current_organization_id' => $wadah->id,
+            'member_no' => 'W71104',
+            'member_no_sequence' => 71104,
+        ])->delete();
+
+        $this->assertSame(['member_no' => 'W2653', 'sequence' => 2653], MemberNumber::allocate($wadah));
 
         $this->post('/register', [
             'name' => 'Ahli Baru',
@@ -71,9 +80,9 @@ class RegistrationTest extends TestCase
 
         $user = User::where('email', 'baru@example.com')->firstOrFail();
 
-        $this->assertSame('W2551', $user->member_no);
-        $this->assertSame(2551, $user->member_no_sequence);
-        $this->assertSame('W2551', $user->original_member_no);
+        $this->assertSame('W2653', $user->member_no);
+        $this->assertSame(2653, $user->member_no_sequence);
+        $this->assertSame('W2653', $user->original_member_no);
     }
 
     public function test_registration_share_preview_has_social_meta(): void

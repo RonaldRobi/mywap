@@ -68,6 +68,44 @@ class InformationHubMemberManageTest extends TestCase
         return collect($props['members']['data'] ?? [])->pluck('name')->all();
     }
 
+    public function test_member_list_defaults_to_descending_member_numbers_in_each_organization(): void
+    {
+        foreach (['W', 'A', 'P'] as $prefix) {
+            $organization = Organization::factory()->create();
+            foreach ([['9', 9], ['10', null], ['11', 11]] as [$number, $sequence]) {
+                $this->makeMember([
+                    'current_organization_id' => $organization->id,
+                    'member_no' => $prefix.str_pad($number, 4, '0', STR_PAD_LEFT),
+                    'member_no_sequence' => $sequence,
+                    'created_at' => now()->subDays((int) $number),
+                ]);
+            }
+
+            $response = $this->actingAs($this->superadmin)
+                ->get('/admin/information-hub/manage?organization_id='.$organization->id);
+
+            $response->assertOk();
+            $props = $response->viewData('page')['props'];
+            $this->assertSame('member_no_desc', $props['filters']['sort']);
+            $this->assertSame(
+                [$prefix.'0011', $prefix.'0010', $prefix.'0009'],
+                collect($props['members']['data'])->pluck('member_no')->all(),
+            );
+        }
+    }
+
+    public function test_explicit_newest_sort_still_uses_registration_date(): void
+    {
+        $this->makeMember(['member_no' => 'P01000', 'member_no_sequence' => 1000, 'created_at' => now()->subDay()]);
+        $this->makeMember(['member_no' => 'P00001', 'member_no_sequence' => 1, 'created_at' => now()]);
+
+        $response = $this->actingAs($this->superadmin)
+            ->get('/admin/information-hub/manage?organization_id='.$this->org->id.'&sort=newest');
+
+        $response->assertOk();
+        $this->assertSame('P00001', $response->viewData('page')['props']['members']['data'][0]['member_no']);
+    }
+
     // ─── Carian ──────────────────────────────────────────────────────────────
 
     public function test_full_name_search_matches_nbsp_and_multiple_spaces(): void
