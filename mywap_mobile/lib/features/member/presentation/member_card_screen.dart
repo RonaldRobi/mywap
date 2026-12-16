@@ -301,6 +301,16 @@ class _CardFront extends StatelessWidget {
         final badge = card?.position_badge;
         final badgeTop = memberNo.top + memberNo.fontSize * 1.35;
 
+        // Aksen ungu jenama WADAH — teks nama, pil organisasi dan no. ahli
+        // ditukar khusus untuk organisasi WADAH sahaja.
+        final isWadah =
+            (card?.organization?.slug ?? '').toLowerCase() == 'wadah';
+        final nameColor = isWadah ? AppColors.cardWadahAccent : AppColors.cardNameInk;
+        final orgPillColor = isWadah ? AppColors.cardWadahAccent : AppColors.cardOrgPill;
+        final memberNoColor = isWadah
+            ? AppColors.cardWadahAccent
+            : AppColors.cardMemberNoInk;
+
         final photoUrl = card?.photo_url;
         final hasPhoto = photoUrl != null && photoUrl.isNotEmpty;
         final hasQr = qrValue != null && qrValue!.isNotEmpty;
@@ -393,7 +403,7 @@ class _CardFront extends StatelessWidget {
                       style: TextStyle(
                         fontSize: line.fontSize * scale,
                         fontWeight: CardLayout.nameFontWeight,
-                        color: AppColors.cardNameInk,
+                        color: nameColor,
                       ),
                     ),
                   ),
@@ -406,7 +416,7 @@ class _CardFront extends StatelessWidget {
                   height: CardLayout.orgBoxH * scale,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: AppColors.cardOrgPill,
+                      color: orgPillColor,
                       borderRadius: BorderRadius.circular(
                         CardLayout.orgBoxRadius * scale,
                       ),
@@ -451,9 +461,9 @@ class _CardFront extends StatelessWidget {
                     style: TextStyle(
                       fontSize: memberNo.fontSize * scale,
                       fontWeight: CardLayout.memberNoFontWeight,
-                      letterSpacing: CardLayout.memberNoLetterSpacing * scale,
-                      color: AppColors.cardMemberNoInk,
-                    ),
+                        letterSpacing: CardLayout.memberNoLetterSpacing * scale,
+                        color: memberNoColor,
+                      ),
                   ),
                 ),
 

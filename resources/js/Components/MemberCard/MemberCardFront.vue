@@ -64,6 +64,13 @@ const qrInner = computed(() => ({
     y: L.qr.y + L.qr.padding,
     size: L.qr.size - L.qr.padding * 2,
 }));
+
+// Aksen ungu jenama WADAH — teks nama, pil organisasi dan no. ahli ditukar
+// khusus untuk organisasi WADAH sahaja.
+const isWadah = computed(() => (props.card?.organization?.slug || '').toLowerCase() === 'wadah');
+const nameColor = computed(() => (isWadah.value ? '#3d038b' : L.name.color));
+const orgBoxColor = computed(() => (isWadah.value ? '#3d038b' : L.organization.box.color));
+const memberNoColor = computed(() => (isWadah.value ? '#3d038b' : L.memberNo.color));
 </script>
 
 <template>
@@ -125,7 +132,7 @@ const qrInner = computed(() => ({
             :font-family="FONT_FAMILY"
             :font-size="name.size"
             :font-weight="L.name.fontWeight"
-            :fill="L.name.color"
+            :fill="nameColor"
         >{{ line.text }}</text>
 
         <!-- Kotak organisasi -->
@@ -133,7 +140,7 @@ const qrInner = computed(() => ({
             :x="L.organization.box.x" :y="org.boxTop"
             :width="L.organization.box.w" :height="L.organization.box.h"
             :rx="L.organization.box.radius"
-            :fill="L.organization.box.color"
+            :fill="orgBoxColor"
         />
         <text
             :x="L.organization.box.x + L.organization.box.w / 2"
@@ -154,7 +161,7 @@ const qrInner = computed(() => ({
             :font-family="FONT_FAMILY"
             :font-size="memberNo.size"
             :font-weight="L.memberNo.fontWeight"
-            :fill="L.memberNo.color"
+            :fill="memberNoColor"
             letter-spacing="1"
         >{{ memberNo.text }}</text>
 

@@ -197,6 +197,10 @@ abstract final class AppColors {
   /// Teks nombor ahli pada kad.
   static const Color cardMemberNoInk = Color(0xFF012C10);
 
+  /// Aksen ungu jenama WADAH untuk kad ahli — teks nama, pil organisasi dan
+  /// no. ahli ditukar khusus untuk organisasi WADAH sahaja.
+  static const Color cardWadahAccent = Color(0xFF3D038B);
+
   /// Latar bulatan foto apabila tiada gambar / untuk inisial.
   static const Color cardPhotoPlaceholder = Color(0xFFDFEEE5);
 
