@@ -7,14 +7,16 @@ use App\Http\Resources\UserResource;
 use App\Models\AppSetting;
 use App\Models\Branch;
 use App\Models\BranchTransitionHistory;
-use App\Models\OtpCode;
 use App\Models\Organization;
+use App\Models\OtpCode;
+use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 use App\Notifications\NewMemberAlert;
 use App\Notifications\RegistrationActivated;
-use App\Services\OtpService;
 use App\Services\OneSenderWhatsappService;
+use App\Services\OtpService;
 use App\Support\ApiResponse;
+use App\Support\MemberNumber;
 use App\Support\MemberRegistration;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\JsonResponse;
@@ -146,7 +148,7 @@ class AuthController extends Controller
         $organization ??= Organization::query()->orderBy('min_age')->first();
 
         if ($organization && User::icExistsInOrganization($normalizedIcNumber, (int) $organization->id)) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'ic_number' => 'No. Kad Pengenalan ini sudah didaftarkan dalam organisasi ini.',
             ]);
         }
@@ -180,9 +182,7 @@ class AuthController extends Controller
                 Organization::whereKey($organization->getKey())->lockForUpdate()->first();
             }
 
-            $max = User::where('member_no', 'like', $prefix.'%')
-                ->max('member_no_sequence');
-            $next = ($max ?? 0) + 1;
+            $next = MemberNumber::nextSequence($organization, $prefix);
             $memberNo = $prefix.str_pad($next, $padding, '0', STR_PAD_LEFT);
 
             $user = User::create([
@@ -356,7 +356,7 @@ class AuthController extends Controller
 
         $normalizedIcNumber = (string) User::normalizeIc($request->input('ic_number'));
 
-        $user = User::withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)->where('ic_number', $normalizedIcNumber)->first();
+        $user = User::withoutGlobalScope(OrganizationScope::class)->where('ic_number', $normalizedIcNumber)->first();
 
         if (! $user) {
             return ApiResponse::error('No IC/Passport tidak ditemui dalam sistem.', status: 404);
@@ -389,6 +389,7 @@ class AuthController extends Controller
 
             if (! $whatsapp->sendResetLink($phone, $url)) {
                 Password::broker()->deleteToken($user);
+
                 return ApiResponse::error('Pautan reset WhatsApp tidak dapat dihantar. Sila cuba lagi.', status: 422);
             }
 
@@ -718,7 +719,7 @@ class AuthController extends Controller
         $normalizedId = User::normalizeLoginId($identifier);
         $email = Str::lower(trim($identifier));
 
-        return User::withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)
+        return User::withoutGlobalScope(OrganizationScope::class)
             ->where(function ($query) use ($normalizedId, $email) {
                 $query->where('ic_number', $normalizedId)
                     ->orWhere('member_no', $normalizedId)
@@ -752,7 +753,7 @@ class AuthController extends Controller
     private function resolveUser(Request $request): ?User
     {
         if ($request->filled('email')) {
-            return User::withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)
+            return User::withoutGlobalScope(OrganizationScope::class)
                 ->where('email', Str::lower(trim((string) $request->input('email'))))
                 ->first();
         }
@@ -761,7 +762,7 @@ class AuthController extends Controller
         $normalizedId = User::normalizeLoginId($identifier);
         $email = Str::lower(trim($identifier));
 
-        return User::withoutGlobalScope(\App\Models\Scopes\OrganizationScope::class)
+        return User::withoutGlobalScope(OrganizationScope::class)
             ->where(function ($query) use ($normalizedId, $email) {
                 $query->where('ic_number', $normalizedId)
                     ->orWhere('member_no', $normalizedId)

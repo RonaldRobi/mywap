@@ -46,6 +46,14 @@ return [
         ],
     ],
 
+    'google_sheets' => [
+        'service_account' => env('GOOGLE_APPLICATION_CREDENTIALS', 'storage/app/google/service-account.json'),
+        'wadah_spreadsheet_id' => env('GOOGLE_SHEET_WADAH_ID', ''),
+        'wadah_gid' => (int) env('GOOGLE_SHEET_WADAH_GID', 0),
+        // Baris sheet dengan No Ahli di bawah nilai ini tidak disentuh langsung.
+        'wadah_sync_from' => (int) env('WADAH_SHEET_SYNC_FROM', 2653),
+    ],
+
     'fcm' => [
         // FCM HTTP v1 (disarankan) — path ke fail service account JSON.
         // E.g. storage/firebase/mywap-f6b01-firebase-adminsdk.json

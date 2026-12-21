@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\NewMemberAlert;
 use App\Notifications\RegistrationActivated;
+use App\Support\MemberNumber;
 use App\Support\MemberRegistration;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
@@ -86,7 +87,7 @@ class RegisteredUserController extends Controller
         $organization ??= Organization::query()->orderBy('min_age')->first();
 
         if ($organization && User::icExistsInOrganization($normalizedIcNumber, (int) $organization->id)) {
-            throw \Illuminate\Validation\ValidationException::withMessages([
+            throw ValidationException::withMessages([
                 'ic_number' => 'No. Kad Pengenalan ini sudah didaftarkan dalam organisasi ini.',
             ]);
         }
@@ -107,9 +108,7 @@ class RegisteredUserController extends Controller
         };
         $padding = $prefix === 'W' ? 4 : 5;
 
-        $max = User::where('member_no', 'like', $prefix.'%')
-            ->max('member_no_sequence');
-        $next = ($max ?? 0) + 1;
+        $next = MemberNumber::nextSequence($organization, $prefix);
         $memberNo = $prefix.str_pad($next, $padding, '0', STR_PAD_LEFT);
 
         $user = User::create([

@@ -91,3 +91,15 @@ Schedule::command('orders:expire-unpaid')
     ->withoutOverlapping()
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/orders-expiry.log'));
+
+/**
+ * Sync ahli WADAH dua hala dengan Google Sheet (mula dari No Ahli 2653).
+ * Hanya aktif bila GOOGLE_SHEET_WADAH_ID diset.
+ */
+if (config('services.google_sheets.wadah_spreadsheet_id')) {
+    Schedule::command('sync:wadah-sheet --commit')
+        ->everyFiveMinutes()
+        ->withoutOverlapping(10)
+        ->runInBackground()
+        ->appendOutputTo(storage_path('logs/wadah-sheet-sync.log'));
+}

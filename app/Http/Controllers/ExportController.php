@@ -8,6 +8,7 @@ use App\Models\Scopes\OrganizationScope;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -95,10 +96,17 @@ class ExportController extends Controller
 
         $isFull = $request->input('type') === 'full';
 
+        $numericMemberNo = match (DB::getDriverName()) {
+            'pgsql' => "CASE WHEN member_no ~ '^[A-Za-z]+[0-9]{1,18}$' THEN CAST(substring(member_no from '[0-9]+$') AS BIGINT) END",
+            'sqlite' => "CASE WHEN ltrim(upper(member_no), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') <> '' AND ltrim(upper(member_no), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') NOT GLOB '*[^0-9]*' THEN CAST(ltrim(upper(member_no), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') AS INTEGER) END",
+            default => "CAST(NULLIF(REGEXP_SUBSTR(member_no, '[0-9]+$'), '') AS UNSIGNED)",
+        };
+        $memberNumberOrder = "COALESCE(member_no_sequence, {$numericMemberNo})";
+
         $query = $this->scopedMembers($request)
             ->with(['organization', 'branch', 'membershipFees' => fn ($q) => $q->where('year', now()->year)])
-            ->orderByRaw('CASE WHEN member_no_sequence IS NULL THEN 1 ELSE 0 END')
-            ->orderBy('member_no_sequence')
+            ->orderByRaw("CASE WHEN {$memberNumberOrder} IS NULL THEN 1 ELSE 0 END")
+            ->orderByRaw($memberNumberOrder)
             ->orderBy('member_no')
             ->orderBy('name');
 
