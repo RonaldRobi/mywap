@@ -21,6 +21,8 @@ import 'package:mywap_mobile/features/events/data/models/event.dart';
 import 'package:mywap_mobile/features/member/application/member_providers.dart';
 import 'package:mywap_mobile/features/member/data/models/dashboard_data.dart';
 
+import '../helpers/no_update_service.dart';
+
 class _FakeTokenStorage extends TokenStorage {
   _FakeTokenStorage() : super();
   String? _value;
@@ -376,6 +378,7 @@ void main() {
             ),
             memberDashboardProvider.overrideWith((ref) async => const DashboardData()),
             adminRepositoryProvider.overrideWithValue(fakeRepo),
+            appUpdateServiceProvider.overrideWithValue(NoUpdateService()),
           ],
           child: const MyWapApp(),
         ),

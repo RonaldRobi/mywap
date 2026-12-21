@@ -109,6 +109,44 @@ class ExportMembersTest extends TestCase
         $this->assertStringNotContainsString('Ahli Johor', $content);
     }
 
+    public function test_org_admin_can_export_full_details_with_full_ic_number(): void
+    {
+        $admin = $this->makeUser('Admin ABIM', $this->abim, null);
+        $admin->assignRole('Admin');
+
+        $this->memberSelangor->update([
+            'ic_number' => '900101011234',
+            'address_1' => 'No 1 Jalan Satu',
+            'address_2' => 'Taman Test',
+            'postcode' => '43000',
+            'city' => 'Kajang',
+            'state' => 'Selangor',
+        ]);
+
+        $content = $this->export($admin, 'type=full');
+
+        $this->assertStringContainsString('Alamat 1', $content);
+        $this->assertStringContainsString('No 1 Jalan Satu', $content);
+        $this->assertStringContainsString('900101011234', $content);
+        $this->assertStringNotContainsString('Ahli Wadah', $content);
+    }
+
+    public function test_org_admin_alias_can_export_full_details(): void
+    {
+        $admin = $this->makeUser('Admin Alias ABIM', $this->abim, null);
+        $admin->assignRole('org-admin');
+
+        $this->memberJohor->update([
+            'address_1' => 'No 2 Jalan Dua',
+        ]);
+
+        $content = $this->export($admin, 'type=full');
+
+        $this->assertStringContainsString('Alamat 1', $content);
+        $this->assertStringContainsString('No 2 Jalan Dua', $content);
+        $this->assertStringNotContainsString('Ahli Wadah', $content);
+    }
+
     public function test_org_admin_can_filter_export_by_branch(): void
     {
         $admin = $this->makeUser('Admin ABIM', $this->abim, $this->selangor);

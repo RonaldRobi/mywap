@@ -100,7 +100,9 @@ platform :ios do
       automatic_release: false,
       force: true,
       skip_metadata: true,
-      skip_screenshots: true
+      skip_screenshots: true,
+      precheck_include_in_app_purchases: false,
+      skip_binary_upload: ENV["SKIP_BINARY_UPLOAD"] == "1"
     )
   end
 end

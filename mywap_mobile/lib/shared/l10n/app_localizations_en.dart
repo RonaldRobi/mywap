@@ -3576,4 +3576,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateFailed => 'The update was not completed. Check your internet connection and tap the update button to try again.';
+
+  @override
+  String get updatePromptTitle => 'New version available';
+
+  @override
+  String get updatePromptBody => 'A newer version of myWAP is available. Update now for the best experience.';
+
+  @override
+  String get updatePromptNow => 'Update now';
+
+  @override
+  String get updatePromptLater => 'Later';
 }

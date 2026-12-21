@@ -56,13 +56,23 @@
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
             <!-- Deep link: App Links (https://mywap.my/...) — autoVerify supaya
-                 Android sahkan domain melalui /.well-known/assetlinks.json. -->
+                 Android sahkan domain melalui /.well-known/assetlinks.json.
+                 Hadkan kepada path yang app benar-benar buka (sepadan dengan
+                 ios_paths). Tanpa had, Android akan rampas SEMUA link web
+                 (cth. /share/daftar, /borang/{token}) dan baling ke /home. -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="https" android:host="mywap.my"/>
-                <data android:scheme="https" android:host="www.mywap.my"/>
+                <data android:scheme="https" android:host="mywap.my" android:pathPrefix="/events/"/>
+                <data android:scheme="https" android:host="mywap.my" android:pathPrefix="/reset-password/"/>
+            </intent-filter>
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="www.mywap.my" android:pathPrefix="/events/"/>
+                <data android:scheme="https" android:host="www.mywap.my" android:pathPrefix="/reset-password/"/>
             </intent-filter>
             <!-- Deep link: skim tersuai (mywap://) — untuk ujian/simulator. -->
             <intent-filter>

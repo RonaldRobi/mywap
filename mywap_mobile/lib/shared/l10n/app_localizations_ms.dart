@@ -3576,4 +3576,16 @@ class AppLocalizationsMs extends AppLocalizations {
 
   @override
   String get updateFailed => 'Kemas kini belum selesai. Semak sambungan internet dan tekan butang kemas kini untuk cuba lagi.';
+
+  @override
+  String get updatePromptTitle => 'Versi baharu tersedia';
+
+  @override
+  String get updatePromptBody => 'Versi baharu myWAP tersedia. Kemas kini sekarang untuk pengalaman terbaik.';
+
+  @override
+  String get updatePromptNow => 'Kemas kini sekarang';
+
+  @override
+  String get updatePromptLater => 'Nanti';
 }

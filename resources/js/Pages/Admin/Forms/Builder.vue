@@ -102,6 +102,34 @@ const fieldPresets = [
     { key: 'phone', label: 'No. Telefon', type: 'phone', placeholder: 'cth. 012-3456789', autofill_key: 'phone' },
 ];
 
+// Cadangan teks bantuan ikut jenis soalan. Admin tekan butang untuk isi terus,
+// jadi tak perlu fikir ayat sendiri.
+const helpTextSuggestionsByType = {
+    text: 'Gunakan nama penuh seperti dalam kad pengenalan.',
+    textarea: 'Jelaskan jawapan anda dengan ringkas dan jelas.',
+    number: 'Masukkan nombor sahaja, tanpa unit atau simbol.',
+    email: 'Pastikan emel aktif. Pengesahan akan dihantar ke emel ini.',
+    phone: 'Contoh: 012-3456789',
+    ic: 'Contoh: 900101-01-1234',
+    select: 'Pilih satu jawapan sahaja.',
+    radio: 'Pilih satu jawapan sahaja.',
+    checkbox: 'Anda boleh pilih lebih daripada satu.',
+    file: 'Format PDF, JPG atau PNG. Saiz maksimum 5MB.',
+};
+
+const genericHelpTextSuggestions = [
+    'Sila lengkapkan maklumat ini dengan tepat.',
+    'Maklumat ini digunakan untuk tujuan pendaftaran sahaja.',
+];
+
+function helpTextSuggestions(q) {
+    const suggestions = [];
+    if (helpTextSuggestionsByType[q.type]) {
+        suggestions.push(helpTextSuggestionsByType[q.type]);
+    }
+    return suggestions.concat(genericHelpTextSuggestions);
+}
+
 const formData = reactive({
     title:          props.form?.title ?? '',
     description:    props.form?.description ?? '',
@@ -795,12 +823,24 @@ const valid = computed(() => {
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
-                            <label class="block text-xs font-semibold text-gray-600 mb-0.5">Placeholder</label>
-                            <input v-model="q.placeholder" class="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:ring-0" placeholder="Teks bantuan dalam input..." />
+                            <label class="block text-xs font-semibold text-gray-600 mb-0.5">Contoh Jawapan (Placeholder)</label>
+                            <input v-model="q.placeholder" class="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:ring-0" placeholder="cth. Nama penuh anda" />
+                            <p class="mt-1 text-[11px] text-gray-500">Muncul di dalam kotak jawapan sebelum peserta menaip.</p>
                         </div>
                         <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-gray-600 mb-0.5">Teks Bantuan / Pernyataan</label>
-                            <textarea v-model="q.help_text" rows="3" class="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:ring-0" placeholder="Penerangan tambahan... (boleh guna baris baru)"></textarea>
+                            <label class="block text-xs font-semibold text-gray-600 mb-0.5">Teks Bantuan (Opsional)</label>
+                            <textarea v-model="q.help_text" rows="3" class="w-full rounded-lg border border-gray-200 px-3 py-1.5 text-sm focus:ring-0" placeholder="Tulis arahan atau contoh jawapan untuk peserta..."></textarea>
+                            <p class="mt-1 text-[11px] text-gray-500">Dipaparkan di bawah soalan untuk memberi arahan atau contoh jawapan.</p>
+                            <div v-if="helpTextSuggestions(q).length" class="mt-2 flex flex-wrap items-center gap-1.5">
+                                <span class="text-[11px] font-semibold text-gray-500">Cadangan:</span>
+                                <button
+                                    v-for="(s, si) in helpTextSuggestions(q)"
+                                    :key="si"
+                                    type="button"
+                                    @click="q.help_text = s"
+                                    class="rounded-full border border-gray-200 bg-white px-2.5 py-1 text-[11px] leading-snug text-gray-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-600"
+                                >{{ s }}</button>
+                            </div>
                         </div>
                     </div>
 

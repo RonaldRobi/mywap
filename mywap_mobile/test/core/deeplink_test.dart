@@ -28,4 +28,18 @@ void main() {
       );
     });
   });
+
+  group('isKnownDeepLink', () {
+    test('kehadiran dan reset-password dikenali', () {
+      expect(isKnownDeepLink('/events/5/attend/abc'), isTrue);
+      expect(isKnownDeepLink('/reset-password/xyz?email=a@b.c'), isTrue);
+    });
+
+    test('laluan web sahaja tidak dikenali', () {
+      expect(isKnownDeepLink('/share/daftar?ref=X'), isFalse);
+      expect(isKnownDeepLink('/borang/abc123'), isFalse);
+      expect(isKnownDeepLink('/kad/PKPIM-0001'), isFalse);
+      expect(isKnownDeepLink('/register'), isFalse);
+    });
+  });
 }

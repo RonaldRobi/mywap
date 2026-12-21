@@ -18,6 +18,8 @@ import 'package:mywap_mobile/features/profile/application/profile_providers.dart
 import 'package:mywap_mobile/features/profile/data/models/profile_data.dart';
 import 'package:mywap_mobile/features/infaq/presentation/infaq_landing_screen.dart';
 
+import 'helpers/no_update_service.dart';
+
 class _FakeTokenStorage extends TokenStorage {
   _FakeTokenStorage() : super();
   String? _value;
@@ -218,6 +220,7 @@ void main() {
           memberDashboardProvider.overrideWith(
             (ref) async => const DashboardData(),
           ),
+          appUpdateServiceProvider.overrideWithValue(NoUpdateService()),
         ],
         child: const MyWapApp(),
       ),
@@ -260,6 +263,7 @@ void main() {
           authControllerProvider.overrideWith(
             () => _FakeAuthController(const AuthUnauthenticated()),
           ),
+          appUpdateServiceProvider.overrideWithValue(NoUpdateService()),
         ],
         child: const MyWapApp(),
       ),

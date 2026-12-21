@@ -9,6 +9,8 @@ import 'package:mywap_mobile/core/storage/token_storage.dart';
 import 'package:mywap_mobile/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:mywap_mobile/features/settings/presentation/language_screen.dart';
 
+import 'helpers/no_update_service.dart';
+
 class _FakeTokenStorage extends TokenStorage {
   _FakeTokenStorage() : super();
   String? _value;
@@ -26,7 +28,10 @@ class _FakeTokenStorage extends TokenStorage {
 Future<void> _pumpApp(WidgetTester tester) async {
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [tokenStorageProvider.overrideWithValue(_FakeTokenStorage())],
+      overrides: [
+        tokenStorageProvider.overrideWithValue(_FakeTokenStorage()),
+        appUpdateServiceProvider.overrideWithValue(NoUpdateService()),
+      ],
       child: const MyWapApp(),
     ),
   );

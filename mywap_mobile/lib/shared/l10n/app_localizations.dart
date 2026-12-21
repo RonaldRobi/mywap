@@ -6880,6 +6880,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The update was not completed. Check your internet connection and tap the update button to try again.'**
   String get updateFailed;
+
+  /// No description provided for @updatePromptTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New version available'**
+  String get updatePromptTitle;
+
+  /// No description provided for @updatePromptBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A newer version of myWAP is available. Update now for the best experience.'**
+  String get updatePromptBody;
+
+  /// No description provided for @updatePromptNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updatePromptNow;
+
+  /// No description provided for @updatePromptLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updatePromptLater;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

@@ -21,8 +21,11 @@ return [
     // "<Team ID Apple>.<Bundle ID>" — Team ID dari Apple Developer.
     'ios_app_id' => env('IOS_APP_ID', 'BW4B5LCN9S.com.mywap.mywapMobile'),
 
-    // Laluan yang dipautkan ke app (Universal Links).
-    'ios_paths' => ['/events/*', '/kad/*', '/reset-password/*'],
+    // Laluan yang dipautkan ke app (Universal Links). Mesti sepadan dengan
+    // `android:pathPrefix` dalam AndroidManifest.xml dan `isKnownDeepLink`
+    // dalam lib/core/deeplink/deep_links.dart. Jangan letak laluan web sahaja
+    // (cth. /kad, /borang, /share/*) di sini — ia akan buka app tanpa route.
+    'ios_paths' => ['/events/*', '/reset-password/*'],
 
     // Package Android (mesti sepadan applicationId dalam build.gradle.kts).
     'android_package_name' => env('ANDROID_PACKAGE_NAME', 'com.mywap.mywap_mobile'),

@@ -1130,5 +1130,9 @@
   "updateRequiredBody": "Versi baharu myWAP tersedia. Kemas kini di Google Play sebelum menggunakan aplikasi.",
   "updateGooglePlay": "Kemas kini di Google Play",
   "updateOpening": "Membuka Google Play…",
-  "updateFailed": "Kemas kini belum selesai. Semak sambungan internet dan tekan butang kemas kini untuk cuba lagi."
+  "updateFailed": "Kemas kini belum selesai. Semak sambungan internet dan tekan butang kemas kini untuk cuba lagi.",
+  "updatePromptTitle": "Versi baharu tersedia",
+  "updatePromptBody": "Versi baharu myWAP tersedia. Kemas kini sekarang untuk pengalaman terbaik.",
+  "updatePromptNow": "Kemas kini sekarang",
+  "updatePromptLater": "Nanti"
 }
