@@ -557,6 +557,17 @@ class WadahSheetSync
         $branchId = $this->resolveBranchId($wadahState, $branchMap);
         $ic = $this->normalizeIc($row['ic']);
         $name = $this->collapseWhitespace($row['name']);
+        $email = $this->cleanEmail($row['email']);
+
+        if ($email !== null) {
+            $takenByOther = User::withoutGlobalScope(OrganizationScope::class)
+                ->whereRaw('LOWER(email) = ?', [strtolower($email)])
+                ->where('id', '!=', $user->id)
+                ->exists();
+            if ($takenByOther) {
+                $email = null;
+            }
+        }
 
         $candidates = [
             'name' => $name !== '' ? (string) User::formatName($name) : null,
@@ -572,7 +583,7 @@ class WadahSheetSync
             'postcode' => $this->cleanText($row['postcode']),
             'city' => $this->cleanText($row['city']),
             'phone' => $this->normalizePhone($row['phone']),
-            'email' => $this->cleanEmail($row['email']),
+            'email' => $email,
             'office_phone' => $this->normalizePhone($row['office_phone']),
             'home_phone' => $this->normalizePhone($row['home_phone']),
             'fax_number' => $this->normalizePhone($row['fax_number']),

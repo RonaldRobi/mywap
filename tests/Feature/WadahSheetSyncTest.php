@@ -300,6 +300,41 @@ class WadahSheetSyncTest extends TestCase
         $this->assertSame('0112222222', User::withoutGlobalScopes()->where('member_no', 'W2654')->value('phone'));
     }
 
+    public function test_email_owned_by_another_member_is_not_overwritten_on_repeat_sync(): void
+    {
+        $otherOrganisation = Organization::factory()->create(['name' => 'ABIM', 'slug' => 'abim']);
+
+        $this->makeUser('Muhammad Syafiq Bin Ibrahim', [
+            'current_organization_id' => $otherOrganisation->id,
+            'member_no' => 'AWA65343',
+            'member_no_sequence' => 65343,
+            'email' => 'syafiq.syafiq.fiq0@gmail.com',
+            'ic_number' => '900316145163',
+        ]);
+
+        $this->fake = new FakeGoogleSheets($this->sheetValues([
+            $this->sheetRow([
+                'no_ahli' => '2655',
+                'name' => 'Muhammad Syafiq bin Ibrahim',
+                'wadah_state' => 'Wilayah Persekutuan',
+                'ic' => '900316145163',
+                'state' => 'WILAYAH PERSEKUTUAN',
+                'email' => 'syafiq.syafiq.fiq0@gmail.com',
+            ]),
+        ]));
+
+        $first = $this->runSync(true);
+
+        $this->assertSame(1, count($first['imported']));
+        $created = User::withoutGlobalScopes()->where('member_no', 'W2655')->firstOrFail();
+        $this->assertSame('w2655@mywap.my', $created->email);
+
+        $second = $this->runSync(true);
+
+        $this->assertSame([], $second['updated']);
+        $this->assertSame('w2655@mywap.my', $created->fresh()->email);
+    }
+
     public function test_db_only_members_from_2653_are_appended_and_placeholder_email_left_blank(): void
     {
         $this->makeUser('Ahli Lama', [
