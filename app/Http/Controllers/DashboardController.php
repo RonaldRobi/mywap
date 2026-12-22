@@ -149,7 +149,10 @@ class DashboardController extends Controller
             ->when($branchIds !== [], fn ($query) => $query->whereIn('branch_id', $branchIds))
             ->when($category === 'active', fn ($query) => $query->where('is_active', true))
             ->when($category === 'inactive', fn ($query) => $query->where('is_active', false))
-            ->when($category === 'new', fn ($query) => $query->where('created_at', '>=', now()->subDays(30)))
+            ->when($category === 'new', function ($query) {
+                $period = app(AdminService::class)->newMembersPeriod();
+                $query->whereBetween('created_at', [$period['current_start'], $period['current_end']]);
+            })
             ->with(['branch:id,name,state', 'organization:id,name'])
             ->orderByDesc('created_at')
             ->orderBy('name')

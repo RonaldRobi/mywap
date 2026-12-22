@@ -7,6 +7,7 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Services\AdminService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -186,6 +187,43 @@ class OrgAdminAccessTest extends TestCase
             ->getJson(route('admin.dashboard.stats'))
             ->assertOk()
             ->assertJsonPath('overview.total_members', 3);
+    }
+
+    public function test_new_member_overview_reports_calendar_date_range_and_previous_period(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-22 10:00:00'));
+
+        try {
+            User::query()->update(['created_at' => Carbon::parse('2025-01-01 09:00:00')]);
+
+            $this->makeMember('Ahli Hari Ini', $this->abim, $this->johor);
+
+            $boundary = $this->makeMember('Ahli Hari Pertama', $this->abim, $this->johor);
+            $boundary->forceFill(['created_at' => Carbon::parse('2026-11-23 00:00:00')])->save();
+
+            $previous = $this->makeMember('Ahli Tempoh Lepas', $this->abim, $this->johor);
+            $previous->forceFill(['created_at' => Carbon::parse('2026-11-01 09:00:00')])->save();
+
+            $tooOld = $this->makeMember('Ahli Lama', $this->abim, $this->johor);
+            $tooOld->forceFill(['created_at' => Carbon::parse('2026-10-23 23:59:59')])->save();
+
+            $this->actingAs($this->admin)
+                ->getJson(route('admin.dashboard.stats'))
+                ->assertOk()
+                ->assertJsonPath('overview.new_members_range.start', '2026-11-23')
+                ->assertJsonPath('overview.new_members_range.end', '2026-12-22')
+                ->assertJsonPath('overview.new_members_previous_range.start', '2026-10-24')
+                ->assertJsonPath('overview.new_members_previous_range.end', '2026-11-22')
+                ->assertJsonPath('overview.new_members_30d', 2)
+                ->assertJsonPath('overview.new_members_previous_30d', 1);
+
+            $this->actingAs($this->admin)
+                ->getJson(route('admin.dashboard.members', ['category' => 'new']))
+                ->assertOk()
+                ->assertJsonPath('total', 2);
+        } finally {
+            Carbon::setTestNow();
+        }
     }
 
     public function test_admin_cannot_manage_members_of_other_organization(): void

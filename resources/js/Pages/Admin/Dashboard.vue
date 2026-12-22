@@ -64,7 +64,7 @@ const memberListError = ref('');
 const memberListTitle = computed(() => ({
     active: t('Senarai ahli aktif'),
     inactive: t('Senarai ahli tidak aktif'),
-    new: t('Pendaftaran ahli baharu dalam 30 hari'),
+    new: t('Pendaftaran ahli baharu'),
 }[memberListCategory.value] ?? ''));
 
 async function loadMemberList(page = 1) {
@@ -92,8 +92,18 @@ function closeMemberList() {
     memberListCategory.value = '';
 }
 
+function formatShortDate(value) {
+    if (!value) return '';
+    return new Intl.DateTimeFormat(locale.value === 'en' ? 'en-MY' : 'ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`));
+}
+
+function formatDateRange(range) {
+    if (!range?.start || !range?.end) return '';
+    return `${formatShortDate(range.start)} ${t('hingga')} ${formatShortDate(range.end)}`;
+}
+
 function formatRegistrationDate(value) {
-    return value ? new Intl.DateTimeFormat('ms-MY', { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(`${value}T00:00:00`)) : '—';
+    return value ? formatShortDate(value) : '—';
 }
 
 function readableState(value) {
@@ -113,6 +123,35 @@ const dashboardTitle = computed(() => {
     }
 
     return props.organization?.name;
+});
+const newMembersRangeLabel = computed(() => formatDateRange(overviewData.value?.new_members_range));
+const newMembersTrend = computed(() => {
+    const current = Number(overviewData.value?.new_members_30d ?? 0);
+    const previous = Number(overviewData.value?.new_members_previous_30d ?? 0);
+    const previousRange = formatDateRange(overviewData.value?.new_members_previous_range);
+
+    if (previous === 0) {
+        if (current === 0) return { label: t('Tiada pendaftaran dalam tempoh ini'), tone: 'flat' };
+        return {
+            label: previousRange
+                ? t('Tiada pendaftaran dalam tempoh sebelumnya ({range})', { range: previousRange })
+                : t('Tiada pendaftaran dalam tempoh sebelumnya'),
+            tone: 'up',
+        };
+    }
+
+    const percent = Number(overviewData.value?.new_members_trend_percent ?? 0);
+    const formattedPercent = Math.abs(percent).toLocaleString('ms-MY', { maximumFractionDigits: 1 });
+
+    if (!previousRange) {
+        if (percent > 0) return { label: t('Naik {percent}% berbanding tempoh sebelumnya', { percent: formattedPercent }), tone: 'up' };
+        if (percent < 0) return { label: t('Turun {percent}% berbanding tempoh sebelumnya', { percent: formattedPercent }), tone: 'down' };
+        return { label: t('Sama seperti tempoh sebelumnya'), tone: 'flat' };
+    }
+
+    if (percent > 0) return { label: t('Naik {percent}% berbanding {range}', { percent: formattedPercent, range: previousRange }), tone: 'up' };
+    if (percent < 0) return { label: t('Turun {percent}% berbanding {range}', { percent: formattedPercent, range: previousRange }), tone: 'down' };
+    return { label: t('Sama seperti {range}', { range: previousRange }), tone: 'flat' };
 });
 const chartMax = computed(() => Math.max(1, ...(overviewData.value?.program_chart ?? []).map((item) => Number(item.value ?? 0))));
 const activityItems = computed(() => overviewData.value?.recent_activities ?? []);
@@ -244,7 +283,9 @@ function activityTone(type = '') {
                             <button type="button" class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5 text-left transition hover:bg-white/[0.12] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" @click="openMemberList('new')">
                                 <dt class="text-xs text-slate-300">{{ t('Pendaftaran ahli baharu') }}</dt>
                                 <dd class="mt-1 text-2xl font-black tabular-nums">{{ overviewData.new_members_30d }}</dd>
-                                <span class="mt-1 block text-[11px] text-slate-400">{{ t('30 hari terakhir · lihat nama dan tarikh') }}</span>
+                                <dd v-if="newMembersRangeLabel" class="mt-1 text-xs font-semibold text-slate-100">{{ newMembersRangeLabel }}</dd>
+                                <dd class="mt-1 text-[11px] leading-4" :class="newMembersTrend.tone === 'up' ? 'text-[#B8D9C0]' : (newMembersTrend.tone === 'down' ? 'text-rose-300' : 'text-slate-300')">{{ newMembersTrend.label }}</dd>
+                                <dd class="mt-2 text-[11px] font-semibold text-[#B8D9C0] underline underline-offset-2">{{ t('Lihat nama dan tarikh') }}</dd>
                             </button>
                             <div class="min-w-0 rounded-xl border border-white/10 bg-white/[0.07] p-3.5">
                                 <dt class="text-xs text-slate-300">{{ t('Pengguna aplikasi') }}</dt>
@@ -407,7 +448,11 @@ function activityTone(type = '') {
         <Modal :show="!!memberListCategory" max-width="2xl" @close="closeMemberList">
             <section class="p-5 sm:p-6" aria-labelledby="member-list-title">
                 <div class="flex items-start justify-between gap-4">
-                    <div><h2 id="member-list-title" class="text-lg font-black text-slate-900">{{ memberListTitle }}</h2><p class="mt-1 text-sm text-slate-500">{{ memberListMeta.total }} {{ t('rekod') }}</p></div>
+                    <div>
+                        <h2 id="member-list-title" class="text-lg font-black text-slate-900">{{ memberListTitle }}</h2>
+                        <p v-if="memberListCategory === 'new' && newMembersRangeLabel" class="mt-1 text-sm font-semibold text-slate-700">{{ newMembersRangeLabel }}</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ memberListMeta.total }} {{ t('rekod') }}</p>
+                    </div>
                     <button type="button" class="min-h-11 min-w-11 rounded-lg text-slate-500 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#2F6B32]" :aria-label="t('Tutup')" @click="closeMemberList">×</button>
                 </div>
                 <p v-if="memberListError" class="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{{ memberListError }}</p>

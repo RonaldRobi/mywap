@@ -79,6 +79,21 @@ class AdminService
         return Cache::remember($key, 300, fn () => $this->buildDashboard($user));
     }
 
+    public function newMembersPeriod(): array
+    {
+        $end = now()->endOfDay();
+        $start = $end->copy()->startOfDay()->subDays(29);
+        $previousEnd = $start->copy()->subSecond();
+        $previousStart = $previousEnd->copy()->startOfDay()->subDays(29);
+
+        return [
+            'current_start' => $start,
+            'current_end' => $end,
+            'previous_start' => $previousStart,
+            'previous_end' => $previousEnd,
+        ];
+    }
+
     private function stateBreakdown(Builder $query, int $orgId): Collection
     {
         $slug = Organization::whereKey($orgId)->value('slug');
@@ -271,8 +286,13 @@ class AdminService
             ['label' => 'Infaq', 'value' => $infaqCount],
         ];
 
-        $newMembersLast30Days = (clone $users)->where('created_at', '>=', now()->subDays(30))->count();
-        $newMembersPrevious30Days = (clone $users)->whereBetween('created_at', [now()->subDays(60), now()->subDays(30)])->count();
+        $newMembersPeriod = $this->newMembersPeriod();
+        $newMembersLast30Days = (clone $users)
+            ->whereBetween('created_at', [$newMembersPeriod['current_start'], $newMembersPeriod['current_end']])
+            ->count();
+        $newMembersPrevious30Days = (clone $users)
+            ->whereBetween('created_at', [$newMembersPeriod['previous_start'], $newMembersPeriod['previous_end']])
+            ->count();
 
         $newMembersTrendPercent = $newMembersPrevious30Days > 0
             ? round((($newMembersLast30Days - $newMembersPrevious30Days) / $newMembersPrevious30Days) * 100, 1)
@@ -496,7 +516,16 @@ class AdminService
                 'total_programs' => (int) $eventsCount,
                 'program_chart' => $programChart,
                 'new_members_30d' => $newMembersLast30Days,
+                'new_members_previous_30d' => $newMembersPrevious30Days,
                 'new_members_trend_percent' => $newMembersTrendPercent,
+                'new_members_range' => [
+                    'start' => $newMembersPeriod['current_start']->toDateString(),
+                    'end' => $newMembersPeriod['current_end']->toDateString(),
+                ],
+                'new_members_previous_range' => [
+                    'start' => $newMembersPeriod['previous_start']->toDateString(),
+                    'end' => $newMembersPeriod['previous_end']->toDateString(),
+                ],
                 'events_this_month' => $eventsThisMonth,
                 'pending_facility_bookings' => $pendingFacilityBookings,
                 'fees_due_count' => $feesDueCount,
