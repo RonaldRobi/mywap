@@ -88,9 +88,9 @@ class InfaqController extends Controller
             'allow_recurring' => ['nullable', 'boolean'],
             'target_amount' => ['nullable', 'numeric', 'min:1', 'max:9999999'],
             'is_active' => ['nullable', 'boolean'],
-            'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
-            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $isExternal = filled($data['external_url'] ?? null);
@@ -151,9 +151,9 @@ class InfaqController extends Controller
             'allow_recurring' => ['nullable', 'boolean'],
             'target_amount' => ['nullable', 'numeric', 'min:1', 'max:9999999'],
             'is_active' => ['nullable', 'boolean'],
-            'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'infaq_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
             'gallery_images' => ['nullable', 'array', 'max:10'],
-            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'remove_gallery_image_ids' => ['nullable', 'array'],
             'remove_gallery_image_ids.*' => ['integer', 'distinct'],
         ]);

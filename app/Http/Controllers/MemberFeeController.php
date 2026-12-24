@@ -256,7 +256,7 @@ class MemberFeeController extends Controller
             'year' => ['required', 'integer', 'min:2000', 'max:'.(now()->year + 1)],
             'amount' => ['required', 'numeric', 'min:0.01'],
             'reference' => ['nullable', 'string', 'max:100'],
-            'proof' => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:2048'],
+            'proof' => ['required', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:5120'],
         ]);
 
         $targetUser = User::withoutGlobalScope(OrganizationScope::class)->findOrFail($data['user_id']);
@@ -395,7 +395,7 @@ class MemberFeeController extends Controller
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
             'year' => ['required', 'integer', 'min:2000', 'max:'.(now()->year + 1)],
-            'proof' => ['nullable', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:2048'],
+            'proof' => ['nullable', 'file', 'mimes:pdf,png,jpg,jpeg', 'max:5120'],
         ]);
 
         $year = (int) $request->year;

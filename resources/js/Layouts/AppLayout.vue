@@ -489,6 +489,13 @@ const navItems = computed(() => {
         colorClass: 'text-[#2F6B32]',
         icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>`,
     }] : []),
+    ...(isAdmin.value && !isSuperadmin.value ? [{
+        label:  'Pustaka',
+        href:   route('admin.library.manage'),
+        active: route().current('admin.library.*'),
+        colorClass: 'text-[#2F6B32]',
+        icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v11.494m-6.747-9.62h13.494M4.5 19.5h15a2 2 0 002-2v-11a2 2 0 00-2-2h-15a2 2 0 00-2 2v11a2 2 0 002 2z"/></svg>`,
+    }] : []),
     ...(isBranchAdmin.value && !isAdmin.value && !isSuperadmin.value ? [{ type: 'section', label: 'Pengurusan Cawangan/Negeri' }] : []),
     ...(isBranchAdmin.value && !isAdmin.value && !isSuperadmin.value ? [{
         label:  'Ahli Cawangan/Negeri',

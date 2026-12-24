@@ -147,12 +147,12 @@ class ArticleController extends Controller
             'content' => 'required|string',
             'is_published' => 'boolean',
             'is_featured' => 'boolean',
-            'cover_image' => 'nullable|image|max:2048',
+            'cover_image' => 'nullable|image|max:5120',
             'categories' => 'nullable|array',
             'categories.*' => 'exists:article_categories,id',
             'tags' => 'nullable|string',
             'gallery' => 'nullable|array',
-            'gallery.*' => 'image|max:2048',
+            'gallery.*' => 'image|max:5120',
         ]);
 
         if ($request->hasFile('cover_image')) {
@@ -222,12 +222,12 @@ class ArticleController extends Controller
             'content' => 'required|string',
             'is_published' => 'boolean',
             'is_featured' => 'boolean',
-            'cover_image' => 'nullable|image|max:2048',
+            'cover_image' => 'nullable|image|max:5120',
             'categories' => 'nullable|array',
             'categories.*' => 'exists:article_categories,id',
             'tags' => 'nullable|string',
             'gallery' => 'nullable|array',
-            'gallery.*' => 'image|max:2048',
+            'gallery.*' => 'image|max:5120',
         ]);
 
         if ($request->hasFile('cover_image')) {

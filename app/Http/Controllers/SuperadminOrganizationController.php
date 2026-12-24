@@ -181,7 +181,7 @@ class SuperadminOrganizationController extends Controller
         }
 
         $data = $request->validate([
-            'organization_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'organization_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         if ($organization->logo_path) {
@@ -205,7 +205,7 @@ class SuperadminOrganizationController extends Controller
     public function updateCardFront(Request $request, Organization $organization): RedirectResponse
     {
         $data = $request->validate([
-            'card_front' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'card_front' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $this->deletePublicFile($organization->card_front_path);
@@ -232,7 +232,7 @@ class SuperadminOrganizationController extends Controller
     public function updateCardBack(Request $request, Organization $organization): RedirectResponse
     {
         $data = $request->validate([
-            'card_back' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'card_back' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $this->deletePublicFile($organization->card_back_path);
@@ -260,7 +260,7 @@ class SuperadminOrganizationController extends Controller
     public function updateCardBackDefault(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'card_back' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'card_back' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $setting = AppSetting::singleton();
@@ -290,7 +290,7 @@ class SuperadminOrganizationController extends Controller
     public function updateCardFrontDefault(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'card_front' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'card_front' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $setting = AppSetting::singleton();
@@ -316,7 +316,7 @@ class SuperadminOrganizationController extends Controller
     public function updateLetterhead(Request $request, Organization $organization): RedirectResponse
     {
         $data = $request->validate([
-            'membership_letter_letterhead' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'membership_letter_letterhead' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
         ]);
 
         $this->deletePublicFile($organization->membership_letter_letterhead_path);
@@ -431,7 +431,7 @@ class SuperadminOrganizationController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'position' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
-            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             'display_order' => ['nullable', 'integer', 'min:0'],
         ]);
     }

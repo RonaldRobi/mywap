@@ -409,7 +409,7 @@ function updateOrganizationLogo(organization) {
                         <p class="text-sm font-black text-gray-800">Kad Keahlian: Belakang (Lalai)</p>
                         <p class="text-[11px] text-gray-500">
                             Satu design untuk organisasi yang tiada design belakang sendiri (static, tiada data ahli).
-                            Saiz: <strong>638 × 1004 px</strong> (kad TNG 54 × 85 mm, menegak). JPG/PNG/WEBP, maks 2MB.
+                            Saiz: <strong>638 × 1004 px</strong> (kad TNG 54 × 85 mm, menegak). JPG/PNG/WEBP, maks 5MB.
                         </p>
                         <input
                             type="file"

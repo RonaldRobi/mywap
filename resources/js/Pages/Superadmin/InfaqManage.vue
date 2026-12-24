@@ -73,14 +73,14 @@ const galleryPreviews = ref([]);
 const createUploadError = ref('');
 
 function validImageFile(file) {
-    return file && file.size <= 2 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(file.type);
+    return file && file.size <= 5 * 1024 * 1024 && ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml'].includes(file.type);
 }
 
 function onImageChange(e) {
     const file = e.target.files[0] ?? null;
     createUploadError.value = '';
     if (file && !validImageFile(file)) {
-        createUploadError.value = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 2MB.';
+        createUploadError.value = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 5MB.';
         e.target.value = '';
         if (imagePreview.value) URL.revokeObjectURL(imagePreview.value);
         createForm.infaq_image = null;
@@ -96,7 +96,7 @@ function onGalleryChange(e) {
     const files = Array.from(e.target.files ?? []);
     createUploadError.value = '';
     if (createForm.gallery_images.length + files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
-        createUploadError.value = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 2MB setiap satu.';
+        createUploadError.value = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 5MB setiap satu.';
         e.target.value = '';
         return;
     }
@@ -178,7 +178,7 @@ function onEditImageChange(e, item) {
     const form = getEditForm(item);
     if (!file) return;
     if (!validImageFile(file)) {
-        form.errors.infaq_image = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 2MB.';
+        form.errors.infaq_image = 'Pilih imej JPG, PNG, WebP atau SVG yang tidak melebihi 5MB.';
         e.target.value = '';
         return;
     }
@@ -193,7 +193,7 @@ function onEditGalleryChange(e, item) {
     const files = Array.from(e.target.files ?? []);
     const form = getEditForm(item);
     if (form.gallery_images.length + files.length > 10 || files.some((file) => !validImageFile(file) || file.type === 'image/svg+xml')) {
-        form.errors.gallery_images = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 2MB setiap satu.';
+        form.errors.gallery_images = 'Pilih sehingga 10 imej JPG, PNG atau WebP, maksimum 5MB setiap satu.';
         e.target.value = '';
         return;
     }
@@ -392,7 +392,7 @@ function formatMYR(val) {
                                             class="w-full rounded-xl border border-gray-200 px-3 py-2 text-sm text-gray-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1 file:text-xs file:font-semibold file:text-emerald-700"/>
                                     </div>
                                 </div>
-                                <p class="mt-1 text-xs text-gray-600">Imej utama muncul pada kad kempen. JPG, PNG, WebP atau SVG; maksimum 2MB.</p>
+                                <p class="mt-1 text-xs text-gray-600">Imej utama muncul pada kad kempen. JPG, PNG, WebP atau SVG; maksimum 5MB.</p>
                                 <p v-if="createForm.errors.infaq_image" class="mt-1 text-xs text-red-500">{{ createForm.errors.infaq_image }}</p>
                                 <p v-if="createUploadError" class="mt-1 text-xs text-red-600">{{ createUploadError }}</p>
                             </div>
@@ -401,7 +401,7 @@ function formatMYR(val) {
                                     <label class="block text-sm font-semibold text-gray-700">Galeri gambar <span class="font-normal text-gray-500">(pilihan)</span></label>
                                     <span class="text-xs font-medium text-gray-600">{{ createForm.gallery_images.length }}/10</span>
                                 </div>
-                                <p class="mt-1 text-xs leading-5 text-gray-600">Pilih beberapa gambar serentak atau tambah gambar lagi selepas pilihan pertama. JPG, PNG atau WebP; maksimum 2MB setiap satu.</p>
+                                <p class="mt-1 text-xs leading-5 text-gray-600">Pilih beberapa gambar serentak atau tambah gambar lagi selepas pilihan pertama. JPG, PNG atau WebP; maksimum 5MB setiap satu.</p>
                                 <input id="create-gallery-images" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="onGalleryChange"
                                     class="mt-3 block w-full text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:font-semibold file:text-emerald-800" />
                                 <ul v-if="galleryPreviews.length" class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -594,7 +594,7 @@ function formatMYR(val) {
                                                 <input :id="`edit-infaq-image-${item.id}`" type="file" accept="image/jpeg,image/png,image/webp,image/svg+xml" @change="(e) => onEditImageChange(e, item)"
                                                     class="min-w-0 flex-1 text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:font-semibold file:text-emerald-800"/>
                                             </div>
-                                            <p class="mt-1 text-xs text-gray-600">JPG, PNG, WebP atau SVG; maksimum 2MB.</p>
+                                            <p class="mt-1 text-xs text-gray-600">JPG, PNG, WebP atau SVG; maksimum 5MB.</p>
                                             <p v-if="getEditForm(item).errors.infaq_image" class="mt-1 text-sm text-red-700">{{ getEditForm(item).errors.infaq_image }}</p>
                                         </div>
                                         <div class="sm:col-span-2">
@@ -604,7 +604,7 @@ function formatMYR(val) {
                                             </div>
                                             <div class="mt-2 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/60 p-4">
                                                 <p class="text-sm font-semibold text-gray-800">Tambah gambar galeri</p>
-                                                <p class="mt-1 text-xs leading-5 text-gray-600">Pilih beberapa gambar serentak, atau buka semula pilihan untuk tambah lagi. JPG, PNG atau WebP; sehingga 10 gambar baharu setiap simpanan, maksimum 2MB setiap satu.</p>
+                                                <p class="mt-1 text-xs leading-5 text-gray-600">Pilih beberapa gambar serentak, atau buka semula pilihan untuk tambah lagi. JPG, PNG atau WebP; sehingga 10 gambar baharu setiap simpanan, maksimum 5MB setiap satu.</p>
                                                 <input :id="`edit-infaq-gallery-${item.id}`" type="file" accept="image/jpeg,image/png,image/webp" multiple @change="(e) => onEditGalleryChange(e, item)"
                                                     class="mt-3 block w-full text-sm text-gray-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-white file:px-3 file:font-semibold file:text-emerald-800 file:ring-1 file:ring-emerald-700/30"/>
                                             </div>

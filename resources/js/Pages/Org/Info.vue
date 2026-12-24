@@ -702,7 +702,7 @@ function confirmDelete() {
                                     class="w-full text-xs file:mr-2 file:rounded-xl file:border-0 file:bg-gray-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-gray-700"
                                 >
                                 <p v-if="memberForm.errors.image" class="mt-1 text-xs text-red-500">{{ memberForm.errors.image }}</p>
-                                <p class="mt-1 text-[11px] text-gray-400">JPG, PNG atau WEBP (maksimum 2MB).</p>
+                                <p class="mt-1 text-[11px] text-gray-400">JPG, PNG atau WEBP (maksimum 5MB).</p>
                             </div>
 
                             <div>

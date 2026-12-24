@@ -33,7 +33,7 @@ class EmailTemplateController extends Controller
         // Upload header image (logo) for this template.
         if ($request->hasFile('header_image')) {
             $request->validate([
-                'header_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+                'header_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
             ]);
 
             if ($emailTemplate->header_image_path) {

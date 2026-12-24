@@ -45,7 +45,7 @@ class SuperadminLogoSettingController extends Controller
         }
 
         $data = $request->validate([
-            'system_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'system_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         $setting = AppSetting::singleton();
@@ -72,7 +72,7 @@ class SuperadminLogoSettingController extends Controller
         }
 
         $data = $request->validate([
-            'organization_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'organization_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         if ($organization->logo_path) {

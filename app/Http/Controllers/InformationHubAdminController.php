@@ -68,6 +68,7 @@ class InformationHubAdminController extends Controller
         return Inertia::render('Admin/LibraryManage', [
             'isSuperadmin' => $isSuperadmin,
             'isBranchAdmin' => $user->isBranchAdmin(),
+            'canManage' => $user->hasRole(['Superadmin', 'Admin', 'org-admin', 'Admin Cawangan']),
             'defaultOrganizationId' => $user->current_organization_id,
             'organizations' => $isSuperadmin
                 ? Organization::query()->orderBy('min_age')->get(['id', 'name', 'slug', 'min_age', 'max_age'])
@@ -605,9 +606,9 @@ class InformationHubAdminController extends Controller
             'published_at' => ['nullable', 'date'],
             'target_criteria' => ['nullable', 'in:all,unpaid_fees,specific_usrah'],
             'usrah_group_id' => ['nullable', 'integer', 'exists:usrah_groups,id'],
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
             'gallery_images' => ['nullable', 'array'],
-            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         if (($data['target_criteria'] ?? 'all') === 'specific_usrah' && empty($data['usrah_group_id'])) {
@@ -681,10 +682,10 @@ class InformationHubAdminController extends Controller
             'published_at' => ['nullable', 'date'],
             'target_criteria' => ['nullable', 'in:all,unpaid_fees,specific_usrah'],
             'usrah_group_id' => ['nullable', 'integer', 'exists:usrah_groups,id'],
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
             'remove_cover_image' => ['nullable', 'boolean'],
             'gallery_images' => ['nullable', 'array'],
-            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'gallery_images.*' => ['image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
             'remove_image_ids' => ['nullable', 'array'],
             'remove_image_ids.*' => ['integer', 'exists:announcement_images,id'],
         ]);
@@ -777,7 +778,7 @@ class InformationHubAdminController extends Controller
             'description' => ['nullable', 'string'],
             'category' => ['nullable', 'string', 'max:100'],
             'pdf_file' => ['required', 'file', 'mimes:pdf', 'max:15360'],
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         $organizationId = $this->resolveOrganizationId($user, $data['organization_id'] ?? null);
@@ -910,7 +911,7 @@ class InformationHubAdminController extends Controller
             'description' => ['nullable', 'string'],
             'category' => ['nullable', 'string', 'max:100'],
             'pdf_file' => ['nullable', 'file', 'mimes:pdf', 'max:15360'],
-            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'cover_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         $filePath = $libraryItem->file_path;

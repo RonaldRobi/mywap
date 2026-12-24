@@ -168,7 +168,7 @@ class BranchController extends Controller
         }
 
         $request->validate([
-            'branch_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'branch_logo' => ['required', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:5120'],
         ]);
 
         if ($branch->logo_path) {

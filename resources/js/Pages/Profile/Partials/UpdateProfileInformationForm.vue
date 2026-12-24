@@ -163,8 +163,8 @@ function onProfilePhotoSelected(event) {
     photoError.value = '';
     form.errors.profile_photo = '';
 
-    if (file.size > 2 * 1024 * 1024) {
-        photoError.value = 'Saiz gambar mesti kurang daripada 2MB.';
+    if (file.size > 5 * 1024 * 1024) {
+        photoError.value = 'Saiz gambar mesti kurang daripada 5MB.';
         event.target.value = '';
         return;
     }
@@ -432,7 +432,7 @@ function submitProfile() {
                 <div>
                     <InputLabel for="profile_photo" value="Foto Profil" />
                     <input id="profile_photo" type="file" accept="image/*" class="mt-1 block w-full rounded-xl border border-gray-300 bg-white px-3 py-2 text-sm" @change="onProfilePhotoSelected" />
-                    <p class="mt-1 text-xs text-gray-400">Maksimum 2MB. Format: JPEG, PNG, GIF, WebP.</p>
+                    <p class="mt-1 text-xs text-gray-400">Maksimum 5MB. Format: JPEG, PNG, GIF, WebP.</p>
                     <InputError class="mt-2" :message="photoError || form.errors.profile_photo" />
                 </div>
 

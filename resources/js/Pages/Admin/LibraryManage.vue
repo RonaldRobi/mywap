@@ -5,6 +5,8 @@ import { ref } from 'vue';
 
 const props = defineProps({
     isSuperadmin: Boolean,
+    isBranchAdmin: Boolean,
+    canManage: Boolean,
     defaultOrganizationId: Number,
     organizations: {
         type: Array,
@@ -114,7 +116,7 @@ const showUploadForm = ref(false);
                     <p class="text-sm font-medium text-gray-500 mt-1">Urus senarai dokumen PDF, SOP, dan kitab bacaan untuk paparan semua ahli.</p>
                 </div>
                 <button
-                    v-if="isSuperadmin"
+                    v-if="canManage"
                     @click="showUploadForm = !showUploadForm"
                     class="inline-flex items-center gap-2 rounded-2xl bg-gray-900 px-5 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-gray-800 transition-all hover:-translate-y-0.5"
                 >
@@ -133,7 +135,7 @@ const showUploadForm = ref(false);
                 leave-from-class="opacity-100 translate-y-0 sm:scale-100"
                 leave-to-class="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
             >
-                <section v-if="showUploadForm && isSuperadmin" class="relative rounded-3xl border border-gray-100 bg-white p-6 shadow-xl shadow-gray-200/40">
+                <section v-if="showUploadForm && canManage" class="relative rounded-3xl border border-gray-100 bg-white p-6 shadow-xl shadow-gray-200/40">
                     <form class="grid grid-cols-1 gap-4 md:grid-cols-2" @submit.prevent="submitLibrary">
                         <div v-if="isSuperadmin" class="md:col-span-1">
                             <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-500">Organisasi</label>
@@ -168,7 +170,7 @@ const showUploadForm = ref(false);
                             <label class="mb-1.5 block text-xs font-bold uppercase tracking-wide text-gray-700">Imej Muka Hadapan (Cover Image)</label>
                             <input type="file" accept="image/*" @change="onCoverSelected" class="w-full text-sm file:mr-4 file:rounded-xl file:border-0 file:bg-gray-200 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-gray-900 hover:file:bg-gray-300 transition-all file:cursor-pointer mt-1">
                             <p v-if="libraryForm.errors.cover_image" class="mt-2 text-xs font-semibold text-red-500">{{ libraryForm.errors.cover_image }}</p>
-                            <p v-else class="mt-2 text-[10px] text-gray-400 font-semibold uppercase tracking-wide">*(Opsional)* Format Gambar (JPG/PNG). Nisbah sesuai 3:4.</p>
+                            <p v-else class="mt-2 text-[10px] text-gray-400 font-semibold uppercase tracking-wide">*(Opsional)* Format Gambar (JPG/PNG), maksimum 5MB. Nisbah sesuai 3:4.</p>
                         </div>
 
                         <div class="md:col-span-2 flex justify-end gap-3 mt-2 border-t border-gray-100 pt-5">
